@@ -1,26 +1,33 @@
-// app/layout.jsx
+import './globals.css'
+import { Inter } from 'next/font/google'
+import { ThemeProvider } from 'next-themes'
+import Navbar from '@/components/Navbar'
+import Footer from '@/components/Footer'
 
-import { Outfit } from 'next/font/google';
-import './globals.css';
-import Providers from '@/components/ThemeProvider';
-
-const outfit = Outfit({ subsets: ['latin'], weight: ['300', '400', '500', '700', '900'] });
+const inter = Inter({ 
+  subsets: ['latin'],
+  variable: '--font-inter',
+})
 
 export const metadata = {
-  title: 'AURA | Beyond Aesthetics',
-  description: 'The future of eCommerce design.',
-};
+  title: 'My Shop - Modern E-commerce',
+  description: 'Discover amazing products at great prices',
+}
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      {/* The outfit.className ensures the font is loaded efficiently */}
-      <body className={`${outfit.className} bg-gray-50 dark:bg-gray-900`}>
-        <Providers>
-          {/* Your actual page content will be injected here */}
-          {children}
-        </Providers>
+      <body className={`${inter.variable} font-sans bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200`}>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <div className="min-h-screen flex flex-col">
+            <Navbar />
+            <main className="flex-1">
+              {children}
+            </main>
+            <Footer />
+          </div>
+        </ThemeProvider>
       </body>
     </html>
-  );
+  )
 }
