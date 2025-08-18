@@ -53,7 +53,7 @@ export default async function Home() {
 
         {/* Hero Content */}
         <div className="relative z-10 text-center px-4 max-w-6xl mx-auto">
-          <div className="inline-flex items-center gap-3 px-8 py-4 bg-white/15 backdrop-blur-2xl border border-white/30 rounded-full text-white/95 font-semibold text-sm mb-10 hover:bg-white/25 transition-all duration-500 shadow-2xl hover:shadow-white/20 group">
+          <div className="inline-flex items-center mt-10 gap-3 px-8 py-4 bg-white/15 backdrop-blur-2xl border border-white/30 rounded-full text-white/95 font-semibold text-sm mb-10 hover:bg-white/25 transition-all duration-500 shadow-2xl hover:shadow-white/20 group">
             <div className="relative">
               <FiAward className="w-5 h-5" />
               <div className="absolute -inset-1 bg-white/50 rounded-full animate-ping opacity-30"></div>
@@ -66,7 +66,7 @@ export default async function Home() {
             <span className="block text-white drop-shadow-2xl mb-4 animate-slide-down">
               Beyond
             </span>
-            <span className="block text-transparent bg-gradient-to-r from-violet-300 via-pink-300 via-rose-300 to-amber-300 bg-clip-text animate-gradient-xy bg-[length:400%_400%]">
+            <span className="block text-transparent bg-gradient-to-r from-violet-300 via-pink-300 via-rose-300 to-amber-300 bg-clip-text animate-gradient-xy bg-[length:400%_400%] h-42 w-254">
               Aesthetics
             </span>
           </h1>
@@ -106,7 +106,7 @@ export default async function Home() {
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-10 max-w-5xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-10 max-w-5xl mx-auto mb-10">
             {[
               { number: "50K+", label: "Happy Customers", icon: FiHeart },
               { number: "1000+", label: "Premium Products", icon: FiStar },
@@ -290,7 +290,7 @@ export default async function Home() {
 
             <h2 className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tight mb-8 leading-[0.9]">
               <span className="text-gray-900 dark:text-white">Trending</span>
-              <span className="block text-transparent bg-gradient-to-r from-violet-600 via-purple-600 via-pink-600 to-rose-600 bg-clip-text animate-gradient-xy bg-[length:400%_400%]">
+              <span className="block text-transparent bg-gradient-to-r from-violet-600 via-purple-600 via-pink-600 to-rose-600 bg-clip-text animate-gradient-xy bg-[length:400%_400%] h-34">
                 Right Now
               </span>
             </h2>
