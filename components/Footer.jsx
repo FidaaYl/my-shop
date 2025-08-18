@@ -60,7 +60,7 @@ export default function Footer() {
         </div>
 
         <div className="relative">
-          {/* Newsletter Section */}
+          {/* Newsletter Section
           <div className="border-b border-gray-800">
             <div className="container mx-auto px-4 py-16">
               <div className="max-w-4xl mx-auto text-center">
@@ -106,7 +106,7 @@ export default function Footer() {
                 </form>
               </div>
             </div>
-          </div>
+          </div> */}
 
           {/* Main Footer Content */}
           <div className="container mx-auto px-4 py-16">

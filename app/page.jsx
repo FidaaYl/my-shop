@@ -135,8 +135,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      {/* Trust Bar */}
+      {/* Trust Bar
       <section className="py-20 bg-white/60 dark:bg-gray-900/60 backdrop-blur-2xl border-y border-gray-200/60 dark:border-gray-800/60">
         <div className="container mx-auto px-4">
           <div className="flex flex-wrap items-center justify-center gap-16">
@@ -187,7 +186,85 @@ export default async function Home() {
             ))}
           </div>
         </div>
+      </section> */}
+
+      <section className="relative py-32 bg-gradient-to-br from-violet-100 via-pink-100 to-rose-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900 overflow-hidden">
+        {/* Floating Orbs */}
+        <div className="absolute -top-24 -left-24 w-80 h-80 bg-gradient-to-r from-violet-400/30 to-purple-600/30 rounded-full filter blur-3xl animate-float"></div>
+        <div className="absolute bottom-10 right-10 w-96 h-96 bg-gradient-to-r from-pink-400/25 to-rose-600/30 rounded-full filter blur-3xl animate-float-delayed"></div>
+
+        <div className="container mx-auto px-6 relative z-10 text-center">
+          {/* Categories */}
+          <h2 className="text-5xl font-extrabold mb-6 text-gray-900 dark:text-white">
+            Explore Our Categories
+          </h2>
+          <p className="text-lg text-gray-600 dark:text-gray-400 mb-14 max-w-2xl mx-auto">
+            Hand-picked categories to guide your journey through our collection.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-24">
+            {[
+              {
+                name: "Electronics",
+                gradient: "from-blue-500 via-cyan-500 to-teal-500",
+              },
+              {
+                name: "Fashion",
+                gradient: "from-pink-500 via-rose-500 to-red-500",
+              },
+              {
+                name: "Home",
+                gradient: "from-green-500 via-emerald-500 to-lime-500",
+              },
+              {
+                name: "Beauty",
+                gradient: "from-purple-500 via-fuchsia-500 to-pink-500",
+              },
+            ].map((cat, index) => (
+              <div
+                key={index}
+                className="group bg-white/70 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl p-6 shadow-lg border border-white/40 dark:border-gray-700/40 hover:-translate-y-2 hover:shadow-2xl transition-all duration-300"
+              >
+                <div
+                  className={`h-36 w-full bg-gradient-to-br ${cat.gradient} rounded-2xl mb-6 flex items-center justify-center text-white font-extrabold text-2xl group-hover:scale-105 transition-transform`}
+                >
+                  {cat.name}
+                </div>
+                <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                  Explore the best products in{" "}
+                  <span className="font-semibold">{cat.name}</span>.
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <a
+            href="/categories"
+            className="inline-flex items-center gap-3 px-10 py-4 bg-gradient-to-r from-violet-600 via-purple-600 to-pink-600 text-white font-bold rounded-full hover:scale-110 transition-transform shadow-lg mb-28"
+          >
+            See All Categories
+          </a>
+
+          {/* About Snippet */}
+          <div className="max-w-3xl mx-auto text-center">
+            <h2 className="text-5xl font-extrabold mb-6 text-gray-900 dark:text-white">
+              About Us
+            </h2>
+            <p className="text-xl text-gray-700 dark:text-gray-400 mb-8 leading-relaxed">
+              We’re a brand that believes in blending innovation with elegance.
+              Our mission is to provide premium products that inspire your
+              lifestyle.
+            </p>
+            <a
+              href="/about"
+              className="inline-flex items-center gap-3 px-10 py-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white font-bold rounded-full hover:scale-110 transition-transform shadow-lg"
+            >
+              Learn More
+            </a>
+          </div>
+        </div>
       </section>
+
       {/* Featured Products Section */}
       <section
         id="featured-products"
@@ -272,7 +349,6 @@ export default async function Home() {
           )}
         </div>
       </section>
-
       {/* Newsletter Section */}
       <section className="py-32 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-purple-900/95 via-violet-900/90 to-pink-900/95"></div>

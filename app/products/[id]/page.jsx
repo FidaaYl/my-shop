@@ -106,7 +106,9 @@ export default async function ProductDetailPage({ params: { id } }) {
             </div>
 
             {/* Price */}
-            <p className="text-4xl md:text-5xl font-black text-gradient-to-r from-violet-400 via-pink-400 to-rose-400 bg-clip-text text-transparent">{`$${product.price}`}</p>
+            <p className="text-4xl md:text-5xl font-black">
+              <span className="white">${product.price}</span>
+            </p>
 
             {/* Description */}
             <div className="prose prose-sm text-white/80 max-w-none">
