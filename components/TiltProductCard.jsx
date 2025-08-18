@@ -53,7 +53,7 @@ export default function TiltProductCard({ product }) {
       scale={1.02}
       transitionSpeed={2000}
     >
-      <Link href={`/product/${product.id}`} className="block h-full">
+      <Link href={`/products/${product.id}`} className="block h-full">
         <div className="relative h-full bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl rounded-3xl overflow-hidden border border-white/20 dark:border-gray-800/50 shadow-xl group-hover:shadow-3xl transition-all duration-700 hover:border-purple-300 dark:hover:border-purple-700">
           {/* Animated Background Gradient */}
           <div className="absolute inset-0 bg-gradient-to-br from-violet-50/50 via-transparent to-purple-50/50 dark:from-violet-950/20 dark:to-purple-950/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
