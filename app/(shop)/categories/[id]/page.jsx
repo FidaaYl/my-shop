@@ -2,10 +2,10 @@
 
 import TiltProductCard from "@/components/product/TiltProductCard";
 import { notFound } from "next/navigation";
-import { categoryService } from "@/lib/services/categories.service"; // Use our new service
+import { categoryService } from "@/lib/services/category.service"; // Use our new service
 
 export default async function CategoryDetailPage({ params }) {
-  const id = params.id;
+  const id = await params.id;
 
   // Fetch category details and its products concurrently for better performance
   const [category, products] = await Promise.all([

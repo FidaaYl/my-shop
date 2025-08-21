@@ -1,186 +1,365 @@
-// app/(shop)/checkout/page.jsx
-"use client"; // This is a highly interactive page, so it's a Client Component.
+// app/checkout/page.jsx or components/CheckoutPage.jsx
+"use client";
 
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice } from "@/lib/utils/formatters";
-import Link from "next/link";
-import Image from "next/image";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Input } from "@/components/common/Input"; // Or ui/Input
-import { Button } from "@/components/common/Button"; // Or ui/Button
-import { useRouter } from "next/navigation";
-
-// A simple schema for shipping information right inside the page
-// In a bigger app, this would be in lib/validations/order.schemas.js
-const shippingSchema = z.object({
-  email: z.string().email({ message: "Please enter a valid email." }),
-  firstName: z.string().min(2, { message: "First name is required." }),
-  lastName: z.string().min(2, { message: "Last name is required." }),
-  address: z.string().min(5, { message: "Street address is required." }),
-  city: z.string().min(2, { message: "City is required." }),
-  postalCode: z.string().min(4, { message: "Postal code is required." }),
-});
+import {
+  FiMinus,
+  FiPlus,
+  FiTrash2,
+  FiArrowLeft,
+  FiCreditCard,
+  FiTruck,
+  FiShield,
+} from "react-icons/fi";
+import { Button } from "@/components/common/Button";
 
 export default function CheckoutPage() {
-  const router = useRouter();
-  const { cartItems, cartTotal, cartCount, clearCart } = useCart();
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(shippingSchema),
-  });
+  const { cartItems, cartTotal, cartCount, removeFromCart, updateQuantity } =
+    useCart();
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  // This function simulates what happens when the form is submitted
-  const handleCheckout = async (data) => {
-    // In a real app, this is where you would call your payment provider (e.g., Stripe).
-    // For now, we'll just log the data and create an order in our database via an API route.
-
-    console.log("Shipping Details:", data);
-    console.log("Cart Items:", cartItems);
-
-    // We will build this API route in the next step
-    const response = await fetch("/api/orders/create", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        cartItems: cartItems,
-        shippingAddress: data,
-        totalAmount: cartTotal,
-      }),
-    });
-
-    const result = await response.json();
-
-    if (result.success) {
-      alert(
-        "Order placed successfully! Order ID: " + result.orderId.slice(0, 8)
-      );
-      clearCart(); // Clear the cart on successful order
-      router.push("/dashboard/orders"); // Redirect to the orders page
-    } else {
-      alert("Error placing order: " + result.error.message);
-    }
+  const handleQuantityChange = (itemId, newQuantity) => {
+    if (newQuantity < 1) return;
+    updateQuantity(itemId, newQuantity);
   };
 
-  if (cartCount === 0 && !isSubmitting) {
+  const handleCheckout = async () => {
+    setIsProcessing(true);
+    // Add your checkout logic here
+    setTimeout(() => {
+      setIsProcessing(false);
+    }, 2000);
+  };
+
+  const shipping = 9.99;
+  const tax = cartTotal * 0.08;
+  const finalTotal = cartTotal + shipping + tax;
+
+  if (cartItems.length === 0) {
     return (
-      <div className="text-center py-20">
-        <h1 className="text-2xl font-bold mb-4">Your Cart is Empty</h1>
-        <p className="mb-6 text-gray-600 dark:text-gray-400">
-          You can't check out with an empty cart.
-        </p>
-        <Link href="/products">
-          <Button>Go Shopping</Button>
-        </Link>
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
+        <div className="max-w-2xl mx-auto px-4 text-center">
+          <div className="bg-white dark:bg-gray-800 rounded-3xl p-12 shadow-sm">
+            <div className="p-4 bg-gray-50 dark:bg-gray-700 rounded-2xl inline-block mb-6">
+              <FiTruck className="h-12 w-12 text-gray-400 mx-auto" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+              Your cart is empty
+            </h2>
+            <p className="text-gray-500 dark:text-gray-400 mb-8">
+              Add some items to your cart before checkout
+            </p>
+            <Link href="/products">
+              <Button className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-xl font-medium">
+                Continue Shopping
+              </Button>
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-6 text-center">Checkout</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-        {/* Left Side: Shipping Form */}
-        <div>
-          <h2 className="text-xl font-semibold mb-4">Shipping Information</h2>
-          <form onSubmit={handleSubmit(handleCheckout)} className="space-y-4">
-            <Input
-              id="email"
-              type="email"
-              label="Email"
-              {...register("email")}
-              error={errors.email}
-            />
-            <div className="flex gap-4">
-              <Input
-                id="firstName"
-                type="text"
-                label="First Name"
-                {...register("firstName")}
-                error={errors.firstName}
-                className="flex-1"
-              />
-              <Input
-                id="lastName"
-                type="text"
-                label="Last Name"
-                {...register("lastName")}
-                error={errors.lastName}
-                className="flex-1"
-              />
-            </div>
-            <Input
-              id="address"
-              type="text"
-              label="Address"
-              {...register("address")}
-              error={errors.address}
-            />
-            <div className="flex gap-4">
-              <Input
-                id="city"
-                type="text"
-                label="City"
-                {...register("city")}
-                error={errors.city}
-                className="flex-1"
-              />
-              <Input
-                id="postalCode"
-                type="text"
-                label="Postal Code"
-                {...register("postalCode")}
-                error={errors.postalCode}
-                className="flex-1"
-              />
-            </div>
-            <Button
-              type="submit"
-              className="w-full mt-6"
-              size="lg"
-              loading={isSubmitting}
-            >
-              {isSubmitting
-                ? "Processing Order..."
-                : `Place Order - ${formatPrice(cartTotal)}`}
-            </Button>
-          </form>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
+      <div className="max-w-6xl mx-auto px-4">
+        {/* Header */}
+        <div className="mb-8">
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 mb-4"
+          >
+            <FiArrowLeft className="h-4 w-4" />
+            Continue Shopping
+          </Link>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+            Checkout
+          </h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-2">
+            {cartCount} {cartCount === 1 ? "item" : "items"} in your cart
+          </p>
         </div>
 
-        {/* Right Side: Order Summary */}
-        <div className="bg-gray-50 dark:bg-gray-800 p-6 rounded-lg">
-          <h2 className="text-xl font-semibold mb-4">
-            Order Summary ({cartCount} items)
-          </h2>
-          <div className="space-y-4">
-            {cartItems.map((item) => (
-              <div key={item.id} className="flex items-center gap-4">
-                <div className="w-16 h-16 relative flex-shrink-0">
-                  <Image
-                    src={item.image_url || "/placeholder.png"}
-                    alt={item.name}
-                    fill
-                    className="rounded-md object-cover border"
-                  />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Order Summary */}
+          <div className="order-2 lg:order-1">
+            <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-sm p-6">
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">
+                Order Summary
+              </h2>
+
+              {/* Cart Items */}
+              <div className="space-y-4 mb-6">
+                {cartItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="group flex gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-2xl"
+                  >
+                    {/* Product Image */}
+                    <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-600">
+                      <Image
+                        src={item.image_url || "/placeholder.png"}
+                        alt={item.name}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+
+                    {/* Product Details */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-start mb-2">
+                        <h3 className="text-sm font-medium text-gray-900 dark:text-white truncate pr-2">
+                          {item.name}
+                        </h3>
+                        <p className="text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap">
+                          {formatPrice(item.price * item.quantity)}
+                        </p>
+                      </div>
+
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                        {formatPrice(item.price)} each
+                      </p>
+
+                      {/* Quantity Controls */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() =>
+                              handleQuantityChange(item.id, item.quantity - 1)
+                            }
+                            className="p-2 text-gray-400 hover:text-gray-600 hover:bg-white dark:hover:bg-gray-600 rounded-lg transition-colors"
+                          >
+                            <FiMinus className="h-3 w-3" />
+                          </button>
+                          <span className="w-8 text-center text-sm font-medium text-gray-900 dark:text-white">
+                            {item.quantity}
+                          </span>
+                          <button
+                            onClick={() =>
+                              handleQuantityChange(item.id, item.quantity + 1)
+                            }
+                            className="p-2 text-gray-400 hover:text-gray-600 hover:bg-white dark:hover:bg-gray-600 rounded-lg transition-colors"
+                          >
+                            <FiPlus className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        <button
+                          onClick={() => removeFromCart(item.id)}
+                          className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                        >
+                          <FiTrash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Order Totals */}
+              <div className="space-y-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">
+                    Subtotal
+                  </span>
+                  <span className="text-gray-900 dark:text-white">
+                    {formatPrice(cartTotal)}
+                  </span>
                 </div>
-                <div className="flex-grow">
-                  <p className="font-semibold">{item.name}</p>
-                  <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">
+                    Shipping
+                  </span>
+                  <span className="text-gray-900 dark:text-white">
+                    {formatPrice(shipping)}
+                  </span>
                 </div>
-                <p className="font-medium">
-                  {formatPrice(item.price * item.quantity)}
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Tax</span>
+                  <span className="text-gray-900 dark:text-white">
+                    {formatPrice(tax)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-lg font-semibold pt-3 border-t border-gray-200 dark:border-gray-700">
+                  <span className="text-gray-900 dark:text-white">Total</span>
+                  <span className="text-gray-900 dark:text-white">
+                    {formatPrice(finalTotal)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Trust Badges */}
+            <div className="mt-6 grid grid-cols-3 gap-4">
+              <div className="text-center">
+                <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-xl inline-block mb-2">
+                  <FiShield className="h-5 w-5 text-green-600 dark:text-green-400" />
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-400">
+                  Secure Payment
                 </p>
               </div>
-            ))}
+              <div className="text-center">
+                <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl inline-block mb-2">
+                  <FiTruck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-400">
+                  Fast Shipping
+                </p>
+              </div>
+              <div className="text-center">
+                <div className="p-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl inline-block mb-2">
+                  <FiCreditCard className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-400">
+                  Easy Returns
+                </p>
+              </div>
+            </div>
           </div>
-          <div className="border-t mt-6 pt-6">
-            <div className="flex justify-between font-bold text-lg">
-              <span>Total</span>
-              <span>{formatPrice(cartTotal)}</span>
+
+          {/* Payment Form */}
+          <div className="order-1 lg:order-2">
+            <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-sm p-6">
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">
+                Payment Information
+              </h2>
+
+              <form className="space-y-6">
+                {/* Email */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    placeholder="your@email.com"
+                  />
+                </div>
+
+                {/* Shipping Address */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+                    Shipping Address
+                  </h3>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        First Name
+                      </label>
+                      <input
+                        type="text"
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Last Name
+                      </label>
+                      <input
+                        type="text"
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Address
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        City
+                      </label>
+                      <input
+                        type="text"
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        ZIP Code
+                      </label>
+                      <input
+                        type="text"
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Payment Method */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+                    Payment Method
+                  </h3>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Card Number
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="1234 5678 9012 3456"
+                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Expiry Date
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="MM/YY"
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        CVC
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="123"
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Submit Button */}
+                <div className="pt-6">
+                  <Button
+                    onClick={handleCheckout}
+                    disabled={isProcessing}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white py-4 rounded-xl font-medium text-lg transition-colors"
+                  >
+                    {isProcessing ? (
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        Processing...
+                      </div>
+                    ) : (
+                      `Pay ${formatPrice(finalTotal)}`
+                    )}
+                  </Button>
+                </div>
+              </form>
             </div>
           </div>
         </div>

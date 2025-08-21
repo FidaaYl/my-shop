@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FiArrowRight } from "react-icons/fi";
-import { categoryService } from "@/lib/services/categories.service"; // Use our new service
+import { categoryService } from "@/lib/services/category.service"; // Use our new service
 
 export const revalidate = 3600; // Keep categories fresh every hour
 

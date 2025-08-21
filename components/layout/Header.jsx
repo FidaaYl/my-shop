@@ -1,7 +1,7 @@
 // components/layout/Navbar.jsx
 import Link from "next/link";
-import { FiSearch } from "react-icons/fi";
-import { NavbarActions } from "./NavigationActions.jsx"; // The new client part
+import { NavbarActions } from "./NavbarActions.jsx";
+import NavbarSearch from "./NavbarSearch.jsx"; // Import the functional search bar
 
 export default function Navbar() {
   return (
@@ -29,7 +29,6 @@ export default function Navbar() {
                 </div>
               </div>
             </Link>
-
             <nav className="hidden lg:flex items-center space-x-1">
               <Link
                 href="/"
@@ -56,18 +55,10 @@ export default function Navbar() {
                 About
               </Link>
             </nav>
-
             <div className="hidden md:flex items-center flex-1 max-w-md mx-8">
-              <div className="relative w-full group">
-                <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-hover:text-purple-500 transition-colors" />
-                <input
-                  type="text"
-                  placeholder="Search products..."
-                  className="w-full pl-12 pr-4 py-3 bg-gray-100/80 dark:bg-gray-800/80 border-0 rounded-2xl text-sm"
-                />
-              </div>
+              {/* ✅ Use the functional search component here */}
+              <NavbarSearch />
             </div>
-
             <NavbarActions />
           </div>
         </div>

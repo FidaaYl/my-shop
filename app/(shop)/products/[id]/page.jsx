@@ -1,14 +1,15 @@
 // app/(shop)/products/[id]/page.jsx
 
 import { notFound } from "next/navigation";
-import { productsService } from "@/lib/services/product.service.js";
-import ProductDetails from "../../../../components/product/ProductDetails";
+// ✅ This import is correct for the service file above. It's a named import.
+import { productService } from "@/lib/services/product.service.js";
+import ProductDetails from "@/components/product/ProductDetails";
 
 export default async function ProductDetailPage({ params }) {
-  // ✅ Corrected ID Access: Now we get the 'id' from the resolved 'params' object
-  const id = params.id;
+  const  id  = await params.id;
 
-  const { success, product, error } = await productsService.getProductById(id);
+  // This will now call the 'getProductById' function from the exported 'productService' object.
+  const { success, product, error } = await productService.getProductById(id);
 
   if (error || !success || !product) {
     notFound();

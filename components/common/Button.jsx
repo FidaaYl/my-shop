@@ -88,7 +88,7 @@ const Button = forwardRef(
 
 Button.displayName = "Button";
 
-export default Button;
+export { Button }; // <-- Add curly braces
 
 // Utility function for className concatenation (if not already defined in helpers)
 // function cn(...classes) {

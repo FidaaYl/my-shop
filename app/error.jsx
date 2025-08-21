@@ -1,14 +1,14 @@
 // app/error.jsx
-"use client"; // Error components must be Client Components
+"use client";
 
 import { useEffect } from "react";
 import { FiAlertTriangle, FiRefreshCw, FiHome } from "react-icons/fi";
-import { Button } from "@/components/common/Button";
+// ✅ CORRECTED IMPORT: Using curly braces for a named import
+import { Button } from "@/components/common/Button"; // Or @/components/ui/Button
 import Link from "next/link";
 
 export default function Error({ error, reset }) {
   useEffect(() => {
-    // Log the error to an error reporting service like Sentry or LogRocket
     console.error(error);
   }, [error]);
 
@@ -29,7 +29,6 @@ export default function Error({ error, reset }) {
           homepage.
         </p>
 
-        {/* For developers, show the error message in development mode */}
         {process.env.NODE_ENV === "development" && (
           <pre className="mt-4 text-left bg-gray-100 dark:bg-gray-800 p-4 rounded-md text-sm text-red-500 overflow-auto">
             {error.message}
@@ -38,7 +37,7 @@ export default function Error({ error, reset }) {
 
         <div className="mt-10 flex items-center justify-center gap-4">
           <Button
-            onClick={() => reset()} // Attempt to re-render the segment
+            onClick={() => reset()}
             size="lg"
             className="flex items-center gap-2"
           >
