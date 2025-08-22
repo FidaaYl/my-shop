@@ -3,10 +3,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/utils/supabase/client"; // Use the client-side helper for sign out
+import { createClient } from "@/lib/utils/supabase/client"; // Use the client-side helper for sign out
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/helpers";
-import { FiUser, FiShoppingBag, FiSettings, FiLogOut } from "react-icons/fi";
+import {
+  FiUser,
+  FiShoppingBag,
+  FiSettings,
+  FiLogOut,
+  FiHeart,
+} from "react-icons/fi";
 
 export default function DashboardSidebar({ user }) {
   const pathname = usePathname();
@@ -15,6 +21,7 @@ export default function DashboardSidebar({ user }) {
   const navItems = [
     { href: "/dashboard/account", label: "My Account", icon: FiUser },
     { href: "/dashboard/orders", label: "My Orders", icon: FiShoppingBag },
+    { href: "/dashboard/wishlist", label: "Wishlist", icon: FiHeart }, // ✅ Add this new line
     { href: "/dashboard/settings", label: "Settings", icon: FiSettings },
   ];
 

@@ -25,6 +25,7 @@
     "react-hook-form": "^7.62.0",
     "react-icons": "^5.5.0",
     "react-parallax-tilt": "^1.7.304",
+    "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.1",
     "use-debounce": "^10.0.5",
     "vanilla-tilt-react": "^1.0.0",

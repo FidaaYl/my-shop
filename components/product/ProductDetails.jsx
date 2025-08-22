@@ -1,10 +1,12 @@
 // components/product/ProductDetails.jsx
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCart } from "@/contexts/CartContext";
 import ProductTabs from "@/components/product/ProductTabs";
+import { createClient } from "@/lib/utils/supabase/client";
 import {
   FiStar,
   FiHeart,
@@ -20,6 +22,8 @@ import {
   FiEye,
   FiShoppingCart,
 } from "react-icons/fi";
+import { toast } from "sonner";
+import { useWishlist } from "@/contexts/WishlistContext"; // ✅ Import wishlist hook
 
 const StarIcon = ({ filled }) => (
   <FiStar
@@ -29,52 +33,77 @@ const StarIcon = ({ filled }) => (
   />
 );
 
+const availableColors = [
+  { name: "Midnight Black", hex: "#000000", className: "bg-black" },
+  { name: "Space Gray", hex: "#808080", className: "bg-gray-600" },
+  { name: "Ocean Blue", hex: "#0000FF", className: "bg-blue-600" },
+  { name: "Deep Purple", hex: "#800080", className: "bg-purple-600" },
+];
+
 export default function ProductDetails({ product }) {
-  const [quantity, setQuantity] = useState(1);
+  const router = useRouter();
   const { addToCart } = useCart();
+  const supabase = createClient();
+
+  const [quantity, setQuantity] = useState(1);
+  const [selectedColor, setSelectedColor] = useState(availableColors[0]);
+  const [user, setUser] = useState(null);
+  const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist(); // ✅ Get wishlist functions
+  const isWishlisted = isInWishlist(product.id);
+
+  // Get the current user session when the component loads
+  useEffect(() => {
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setUser(user);
+    };
+    getUser();
+  }, [supabase.auth]);
 
   const handleAddToCart = () => {
-    addToCart(product, quantity);
-    alert(`${quantity} x ${product.name} added to cart!`);
+    addToCart({ ...product, color: selectedColor }, quantity);
+    toast.success(`${product.name} has been added to your cart.`);
   };
 
-  const increaseQuantity = () => setQuantity((prev) => prev + 1);
+  const handleBuyNow = () => {
+    // ✅ This is the new logic
+    if (user) {
+      // User is logged in, proceed to checkout
+      addToCart({ ...product, color: selectedColor }, quantity);
+      router.push("/checkout");
+    } else {
+      // User is not logged in, redirect to the login page
+      // We'll also pass the current product URL so we can redirect back after login
+      toast.error("Please sign in to proceed to checkout.");
+
+      router.push(`/login?redirect=/products/${product.id}`);
+    }
+  };
+  const handleToggleLike = () => {
+    if (!user) {
+      alert('Please sign in to add items to your wishlist.');
+      router.push('/login');
+      return;
+    }
+    if (isWishlisted) {
+      removeFromWishlist(product.id);
+    } else {
+      addToWishlist(product.id);
+    }
+  };
+  const increaseQuantity = () =>
+    setQuantity((prev) => (prev < 10 ? prev + 1 : 10));
   const decreaseQuantity = () =>
     setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
 
   return (
     <div className="min-h-screen bg-black text-white">
-      {/* Floating background elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-20 left-20 w-96 h-96 bg-gradient-to-r from-purple-500/10 to-blue-500/10 rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 right-20 w-80 h-80 bg-gradient-to-r from-pink-500/10 to-orange-500/10 rounded-full blur-3xl"></div>
       </div>
 
-      {/* Navigation */}
-      <nav className="sticky top-0 z-50 bg-black/80 backdrop-blur-xl border-b border-gray-800">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <Link
-              href="/products"
-              className="flex items-center gap-3 text-gray-400 hover:text-white transition-colors group"
-            >
-              <FiChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-              <span className="font-medium">Back to Products</span>
-            </Link>
-            <div className="flex items-center gap-4">
-              <button className="p-3 hover:bg-gray-800/50 rounded-full transition-colors">
-                <FiShare2 className="w-5 h-5 text-gray-400 hover:text-white" />
-              </button>
-              <button className="p-3 hover:bg-gray-800/50 rounded-full transition-colors relative">
-                <FiHeart className="w-5 h-5 text-gray-400 hover:text-red-400" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
       <div className="container mx-auto px-6 py-12 relative z-10">
-        {/* Breadcrumb */}
         <nav className="text-sm text-gray-500 mb-12 flex items-center gap-2">
           <Link href="/" className="hover:text-gray-300 transition-colors">
             Home
@@ -89,11 +118,9 @@ export default function ProductDetails({ product }) {
           <span>/</span>
           <span className="text-white font-medium">{product.name}</span>
         </nav>
-
-        {/* Main Product Section */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-16 mb-20">
-          {/* Product Images */}
           <div className="space-y-6">
+            
             <div className="relative group">
               <div className="aspect-square bg-gradient-to-br from-gray-900 to-gray-800 rounded-3xl overflow-hidden border border-gray-700/50 shadow-2xl">
                 <img
@@ -126,16 +153,23 @@ export default function ProductDetails({ product }) {
               ))}
             </div>
           </div>
-
-          {/* Product Information */}
           <div className="space-y-8">
-            <div className="flex items-center gap-3">
-              <span className="px-3 py-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-bold rounded-full uppercase tracking-wider">
+            <div className="flex content-between justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="px-3 py-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-bold rounded-full uppercase tracking-wider">
                 Bestseller
-              </span>
-              <span className="px-3 py-1 bg-green-500/20 text-green-400 text-xs font-bold rounded-full">
+                </span>
+                <span className="px-3 py-1 bg-green-500/20 text-green-400 text-xs font-bold rounded-full">
                 In Stock
-              </span>
+                </span>
+              </div>
+              <div>
+                  <button onClick={handleToggleLike} className="p-3 hover:bg-gray-800/50 rounded-full transition-colors relative">
+                <FiHeart className={`w-5 h-5 transition-colors ${isWishlisted ? 'text-red-500 fill-current' : 'text-gray-400 hover:text-red-400'}`} />
+              </button>
+              </div>
+              
+              
             </div>
             <div className="space-y-4">
               <h1 className="text-4xl xl:text-5xl font-bold leading-tight bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
@@ -145,8 +179,8 @@ export default function ProductDetails({ product }) {
                 <div className="flex items-center gap-2">
                   {[...Array(4)].map((_, i) => (
                     <StarIcon key={i} filled={true} />
-                  ))}
-                  <StarIcon filled={false} />
+                  ))}{" "}
+                  <StarIcon filled={false} />{" "}
                   <span className="text-sm text-gray-400 ml-2">(4.2)</span>
                 </div>
                 <button className="text-sm text-gray-400 hover:text-white underline">
@@ -173,41 +207,42 @@ export default function ProductDetails({ product }) {
               </p>
             </div>
             <div className="space-y-4">
-              <h3 className="font-semibold text-xl">Choose Color</h3>
+              <h3 className="font-semibold text-xl">
+                Color:{" "}
+                <span className="text-gray-400 font-normal">
+                  {selectedColor.name}
+                </span>
+              </h3>
               <div className="flex items-center gap-4">
-                {[
-                  { color: "bg-black", name: "Midnight Black", active: true },
-                  { color: "bg-gray-600", name: "Space Gray", active: false },
-                  { color: "bg-blue-600", name: "Ocean Blue", active: false },
-                  { color: "bg-purple-600", name: "Purple", active: false },
-                ].map((option, i) => (
+                {availableColors.map((colorOption) => (
                   <button
-                    key={i}
+                    key={colorOption.name}
+                    onClick={() => setSelectedColor(colorOption)}
                     className={`w-12 h-12 rounded-full ${
-                      option.color
-                    } transition-all ${
-                      option.active
+                      colorOption.className
+                    } transition-all border-2 border-transparent ${
+                      selectedColor.name === colorOption.name
                         ? "ring-2 ring-white ring-offset-2 ring-offset-black scale-110"
                         : "hover:scale-105"
                     }`}
-                    title={option.name}
+                    title={colorOption.name}
                   ></button>
                 ))}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-2 justify-between content-between">
               <div className="space-y-3">
                 <h3 className="font-semibold text-xl">Quantity</h3>
-                <div className="flex items-center bg-gray-900/50 rounded-xl border border-gray-700">
+                <div className="flex items-center bg-gray-900/50 rounded-xl border border-gray-700 w-fit">
                   <button
                     onClick={decreaseQuantity}
                     className="p-4 hover:bg-gray-800 rounded-l-xl transition-colors"
                   >
                     <FiMinus className="w-4 h-4" />
                   </button>
-                  <div className="px-6 py-4 font-semibold text-center min-w-[60px]">
+                  <span className="px-6 py-4 font-semibold text-center min-w-[60px]">
                     {quantity}
-                  </div>
+                  </span>
                   <button
                     onClick={increaseQuantity}
                     className="p-4 hover:bg-gray-800 rounded-r-xl transition-colors"
@@ -216,14 +251,31 @@ export default function ProductDetails({ product }) {
                   </button>
                 </div>
               </div>
-              <div className="space-y-3">
+              <div className="space-y-3 ml-auto mr-0">
                 <h3 className="font-semibold text-xl">Size</h3>
-                <select className="w-full p-4 bg-gray-900/50 border border-gray-700 rounded-xl text-white focus:border-gray-500 focus:outline-none">
-                  <option>Medium</option>
-                  <option>Small</option>
-                  <option>Large</option>
-                  <option>X-Large</option>
-                </select>
+                <div className="relative">
+                  <select className="appearance-none w-52 p-4 bg-gray-900/50 border border-gray-700 rounded-xl text-white focus:border-gray-500 focus:outline-none">
+                    <option>Medium</option>
+                    <option>Small</option>
+                    <option>Large</option>
+                    <option>X-Large</option>
+                  </select>
+                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-400">
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M19 9l-7 7-7-7"
+                      ></path>
+                    </svg>
+                  </div>
+                </div>
               </div>
             </div>
             <div className="space-y-4 pt-4">
@@ -231,10 +283,12 @@ export default function ProductDetails({ product }) {
                 onClick={handleAddToCart}
                 className="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 text-white py-5 px-8 rounded-2xl font-bold text-lg hover:scale-105 transition-transform shadow-2xl flex items-center justify-center gap-3"
               >
-                <FiShoppingCart className="w-5 h-5" />
-                Add to Cart
+                <FiShoppingCart className="w-5 h-5" /> Add to Cart
               </button>
-              <button className="w-full bg-white text-black py-5 px-8 rounded-2xl font-bold text-lg hover:bg-gray-100 transition-colors">
+              <button
+                onClick={handleBuyNow}
+                className="w-full bg-white text-black py-5 px-8 rounded-2xl font-bold text-lg hover:bg-gray-100 transition-colors"
+              >
                 Buy Now
               </button>
             </div>
@@ -250,59 +304,8 @@ export default function ProductDetails({ product }) {
             </div>
           </div>
         </div>
-
-        {/* Product Tabs */}
         <div className="bg-gray-900/30 backdrop-blur-sm rounded-3xl border border-gray-800/50 overflow-hidden mb-20">
           <ProductTabs product={product} />
-        </div>
-
-        {/* Trust Indicators */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-          {[
-            {
-              icon: FiShield,
-              title: "Secure Checkout",
-              desc: "SSL encrypted payments",
-              color: "text-green-400",
-              bg: "bg-green-400/10",
-            },
-            {
-              icon: FiTruck,
-              title: "Fast Delivery",
-              desc: "Free shipping worldwide",
-              color: "text-blue-400",
-              bg: "bg-blue-400/10",
-            },
-            {
-              icon: FiZap,
-              title: "Premium Quality",
-              desc: "Handpicked products",
-              color: "text-yellow-400",
-              bg: "bg-yellow-400/10",
-            },
-            {
-              icon: FiHeadphones,
-              title: "24/7 Support",
-              desc: "Always here to help",
-              color: "text-purple-400",
-              bg: "bg-purple-400/10",
-            },
-          ].map((item, i) => (
-            <div
-              key={i}
-              className="text-center space-y-4 p-6 rounded-2xl bg-gray-900/20 border border-gray-800/50 hover:bg-gray-900/40 transition-colors"
-            >
-              <div
-                className={`w-16 h-16 ${item.bg} rounded-2xl flex items-center justify-center mx-auto`}
-              >
-                <item.icon className={`w-8 h-8 ${item.color}`} />
-              </div>
-              <h3 className="font-semibold text-white text-lg">{item.title}</h3>
-              <p className="text-gray-400 text-sm leading-relaxed">
-                {item.desc}
-              </p>
-            </div>
-          ))}
         </div>
       </div>
     </div>

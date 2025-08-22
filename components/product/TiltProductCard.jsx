@@ -12,12 +12,17 @@ import {
 } from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { useCart } from "@/contexts/CartContext";
+import { toast } from "sonner";
+import { useWishlist } from "@/contexts/WishlistContext"; // ✅ Import the new wishlist hook
 
+import { createClient } from "@/lib/utils/supabase/client";
 export default function TiltProductCard({ product }) {
   const router = useRouter();
   const [isLiked, setIsLiked] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const { addToCart } = useCart();
+  const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist(); // ✅ Get wishlist functions
+  const [user, setUser] = useState(null);
 
   // ✅ FIX: Use state for all values that depend on Math.random()
   const [uiState, setUiState] = useState({
@@ -32,6 +37,14 @@ export default function TiltProductCard({ product }) {
   // ✅ FIX: This effect runs ONLY on the client, AFTER the initial render,
   // preventing the server-client mismatch.
   useEffect(() => {
+    const supabase = createClient();
+    const getUser = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      setUser(user);
+    };
+    getUser();
     setUiState({
       discountPercentage: Math.floor(Math.random() * 30) + 10,
       originalPrice: (parseFloat(product.price) * 1.4).toFixed(2),
@@ -41,18 +54,29 @@ export default function TiltProductCard({ product }) {
       isTrending: Math.random() > 0.7,
     });
   }, [product.price]); // Re-run if the product prop ever changes
+  const isWishlisted = isInWishlist(product.id);
 
   const handleToggleLike = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsLiked(!isLiked);
+    if (!user) {
+      toast.error("Please sign in to add items to your wishlist.");
+
+      router.push("/login");
+      return;
+    }
+    if (isWishlisted) {
+      removeFromWishlist(product.id);
+    } else {
+      addToWishlist(product.id);
+    }
   };
 
   const handleCartClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
     addToCart(product, 1);
-    alert(`${product.name} added to cart!`);
+    toast.success(`${product.name} has been added to your cart.`);
   };
 
   const handleQuickView = (e) => {
@@ -99,17 +123,18 @@ export default function TiltProductCard({ product }) {
                 </div>
               )}
             </div>
+
             <button
               onClick={handleToggleLike}
               className={`absolute top-4 right-4 z-20 p-3 rounded-2xl backdrop-blur-2xl border transition-all duration-500 hover:scale-125 ${
-                isLiked
+                isWishlisted // Use the state variable `isWishlisted` here
                   ? "bg-gradient-to-r from-red-500 to-pink-500 border-red-300 text-white shadow-xl shadow-red-500/40 animate-pulse"
                   : "bg-white/90 dark:bg-gray-900/90 border-gray-200/50 dark:border-gray-700/50 text-gray-600 dark:text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
               }`}
             >
               <FiHeart
                 className={`w-5 h-5 transition-all duration-300 ${
-                  isLiked ? "fill-current scale-110" : ""
+                  isWishlisted ? "fill-current" : ""
                 }`}
               />
             </button>

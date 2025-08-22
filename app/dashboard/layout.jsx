@@ -1,11 +1,11 @@
 // app/(dashboard)/layout.jsx
 
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server"; // We use the server client here!
+import { createClient } from "@/lib/utils/supabase/server"; // We use the server client here!
 import DashboardSidebar from "@/components/layout/DashboardSidebar";
 
 export default async function DashboardLayout({ children }) {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const {
     data: { user },

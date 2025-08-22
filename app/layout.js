@@ -3,7 +3,10 @@ import { Inter } from 'next/font/google'
 import { ThemeProvider } from 'next-themes'
 import Navbar from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
+import { WishlistProvider } from '@/contexts/WishlistContext'; // ✅ Import the new provider
+
 import { CartProvider } from '../contexts/CartContext'
+import { Toaster } from 'sonner'; // <-- Import the Toaster
 
 const inter = Inter({ 
   subsets: ['latin'],
@@ -22,8 +25,9 @@ export default function RootLayout({ children }) {
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
 
           <div className="min-h-screen flex flex-col">
+             <WishlistProvider>
             <CartProvider>
-            {/* You would add your persistent Header/Navbar component here */}
+            <Toaster position="top-right" richColors /> 
             <Navbar />
             <main className="flex-1">
               {children}
@@ -33,6 +37,9 @@ export default function RootLayout({ children }) {
             
             {/* You would add your persistent Footer component here */}
           </CartProvider>
+          </WishlistProvider>
+
+          
           </div>
         </ThemeProvider>
       </body>
