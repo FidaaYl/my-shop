@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/lib/utils/supabase/client"; // Use the client-side helper for sign out
+import { createClient } from "@/lib/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/helpers";
 import {
@@ -12,24 +12,28 @@ import {
   FiSettings,
   FiLogOut,
   FiHeart,
-} from "react-icons/fi";
+  FiShield,
+} from "react-icons/fi"; // ✅ Add FiShield for Admin
 
 export default function DashboardSidebar({ user }) {
   const pathname = usePathname();
   const router = useRouter();
 
+  // ✅ Check if the user is an admin
+  const isAdmin = user?.user_metadata?.role === "admin";
+
   const navItems = [
     { href: "/dashboard/account", label: "My Account", icon: FiUser },
     { href: "/dashboard/orders", label: "My Orders", icon: FiShoppingBag },
-    { href: "/dashboard/wishlist", label: "Wishlist", icon: FiHeart }, // ✅ Add this new line
+    { href: "/dashboard/wishlist", label: "Wishlist", icon: FiHeart },
     { href: "/dashboard/settings", label: "Settings", icon: FiSettings },
   ];
 
   const handleSignOut = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push("/"); // Redirect to homepage after sign out
-    router.refresh(); // Force a refresh to update the navbar
+    router.push("/");
+    router.refresh();
   };
 
   return (
@@ -56,9 +60,28 @@ export default function DashboardSidebar({ user }) {
             <span>{item.label}</span>
           </Link>
         ))}
+
+        {/* ✅ Conditionally render the Admin Panel link */}
+        {isAdmin && (
+          <div className="pt-4 mt-4 border-t border-gray-200 dark:border-gray-700">
+            <Link
+              href="/admin/dashboard"
+              className={cn(
+                "flex items-center gap-3 px-4 py-3 rounded-md text-sm font-medium transition-colors",
+                pathname.startsWith("/admin")
+                  ? "bg-green-600 text-white"
+                  : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+              )}
+            >
+              <FiShield className="h-5 w-5" />
+              <span>Admin Panel</span>
+            </Link>
+          </div>
+        )}
+
         <button
           onClick={handleSignOut}
-          className="flex items-center gap-3 px-4 py-3 rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+          className="flex items-center gap-3 px-4 py-3 mt-4 rounded-md text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/50"
         >
           <FiLogOut className="h-5 w-5" />
           <span>Sign Out</span>

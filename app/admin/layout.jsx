@@ -1,42 +1,60 @@
-// app/(admin)/layout.jsx
+// app/admin/layout.jsx
 
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
-import AdminSidebar from "@/components/layout/AdminSidebar"; // <-- The import
+import { createClient } from "@/lib/utils/supabase/server"; // ✅ FIXED: Correct import path
+import AdminSidebar from "@/components/layout/AdminSidebar";
 
 export default async function AdminLayout({ children }) {
-  const supabase = createClient();
+  try {
+    const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-  // 1. First, check if a user is logged in at all.
-  if (!user) {
-    // If not, redirect them to the login page.
+    // Handle auth errors
+    if (authError) {
+      console.error("Auth error in admin layout:", authError);
+      redirect("/login");
+    }
+
+    // 1. First, check if a user is logged in at all.
+    if (!user) {
+      // If not, redirect them to the login page.
+      redirect("/login");
+    }
+
+    // 2. Next, check if the user has the 'admin' role.
+    // The role is stored in user_metadata.
+    const userRole = user.user_metadata?.role;
+
+    if (userRole !== "admin") {
+      // If they are not an admin, redirect to home page
+      // You can also redirect to a proper 403 page if you have one
+      console.log("User role:", userRole, "- Access denied to admin area");
+      redirect("/");
+    }
+
+    // 3. If both checks pass, render the layout with the requested page.
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex flex-col lg:flex-row gap-8">
+            <aside className="lg:w-1/4">
+              <AdminSidebar />
+            </aside>
+            <main className="flex-1">
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+                <div className="p-6 lg:p-8">{children}</div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    );
+  } catch (error) {
+    console.error("Error in admin layout:", error);
     redirect("/login");
   }
-
-  // 2. Next, check if the user has the 'admin' role.
-  // The role is stored in user_metadata.
-  if (user.user_metadata?.role !== "admin") {
-    // If they are not an admin, show a "not found" page.
-    // This is better for security than showing an "access denied" page,
-    // as it doesn't reveal that a protected admin area exists.
-    redirect("/not-found");
-  }
-
-  // 3. If both checks pass, render the layout with the requested page.
-  return (
-    <div className="container mx-auto my-8">
-      <div className="flex flex-col md:flex-row gap-8">
-        <aside className="md:w-1/4">
-          <AdminSidebar />
-        </aside>
-        <main className="flex-1 bg-white dark:bg-gray-800 p-8 rounded-lg shadow-md">
-          {children}
-        </main>
-      </div>
-    </div>
-  );
 }

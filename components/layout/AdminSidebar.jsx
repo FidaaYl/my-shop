@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/helpers";
 import { FiGrid, FiBox, FiClipboard, FiUsers, FiLogOut } from "react-icons/fi";

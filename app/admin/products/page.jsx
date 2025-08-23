@@ -1,15 +1,46 @@
-// app/(admin)/products/page.jsx
+// app/admin/products/page.jsx
 
-import { productService } from "@/lib/services/product.service";
 import Link from "next/link";
 import Image from "next/image";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/utils/supabase/server";
+import { productService } from "@/lib/services/product.service";
 import { formatPrice } from "@/lib/utils/formatters";
-import { FiEdit, FiTrash2, FiPlusCircle } from "react-icons/fi";
-import { Button } from "@/components/common/Button";
+import { FiEdit } from "react-icons/fi";
+import DeleteProductButton from "@/components/admin/DeleteProductButton";
+import AddProductButton from "@/components/admin/AddProductButton"; // ✅ Import the new component
+
+// ✅ FIXED: Server Action for deleting a product
+async function deleteProductAction(productId) {
+  "use server";
+
+  try {
+    const supabase = await createClient(); // ✅ Added await here
+    const { error } = await supabase
+      .from("products")
+      .delete()
+      .eq("id", productId);
+
+    if (error) {
+      console.error("Database error deleting product:", error);
+      return {
+        success: false,
+        error: { message: "Database error: Could not delete product." },
+      };
+    }
+
+    revalidatePath("/admin/products");
+    return { success: true };
+  } catch (err) {
+    console.error("Unexpected error deleting product:", err);
+    return {
+      success: false,
+      error: { message: "Unexpected error occurred while deleting product." },
+    };
+  }
+}
 
 export default async function AdminProductsPage() {
-  // We use our existing service to fetch all products
-  // In the admin panel, we want to see ALL products, regardless of status
   const products = await productService.getAllProducts();
 
   return (
@@ -18,12 +49,8 @@ export default async function AdminProductsPage() {
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
           Manage Products
         </h1>
-        <Link href="/admin/products/new">
-          <Button className="flex items-center gap-2">
-            <FiPlusCircle className="h-5 w-5" />
-            Add New Product
-          </Button>
-        </Link>
+        {/* ✅ Use the new self-contained Client Component here */}
+        <AddProductButton />
       </div>
 
       <div className="overflow-x-auto">
@@ -32,19 +59,19 @@ export default async function AdminProductsPage() {
             <tr>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase"
               >
                 Product
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase"
               >
                 Status
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase"
               >
                 Price
               </th>
@@ -90,15 +117,16 @@ export default async function AdminProductsPage() {
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <div className="flex items-center justify-end gap-4">
                     <Link
-                      href={`/admin/products/edit/${product.id}`}
-                      className="text-indigo-600 hover:text-indigo-900"
+                      href={`/admin/products/${product.id}/edit`}
+                      className="text-indigo-600 hover:text-indigo-900 dark:hover:text-indigo-400"
+                      title="Edit Product"
                     >
                       <FiEdit />
                     </Link>
-                    {/* Delete functionality will be added later */}
-                    <button className="text-red-600 hover:text-red-900">
-                      <FiTrash2 />
-                    </button>
+                    <DeleteProductButton
+                      productId={product.id}
+                      deleteAction={deleteProductAction}
+                    />
                   </div>
                 </td>
               </tr>
