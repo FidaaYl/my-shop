@@ -8,9 +8,10 @@ import {
   FiCalendar,
   FiCreditCard,
   FiMapPin,
-  FiEdit,
 } from "react-icons/fi";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/utils/supabase/server"; // ✅ FIXED: Correct import path
+import UpdateOrderStatus from "@/components/admin/UpdateOrderStatus";
+import { updateOrderStatus } from "@/lib/actions/order-actions";
 
 // Status configuration
 const STATUS_CONFIG = {
@@ -50,7 +51,7 @@ function formatPrice(amount) {
 // Order detail content component
 async function OrderDetailContent({ orderId }) {
   try {
-    // FIXED: Properly await the createClient function
+    // ✅ FIXED: Properly await the createClient function
     const supabase = await createClient();
 
     const { data: order, error } = await supabase
@@ -88,6 +89,12 @@ async function OrderDetailContent({ orderId }) {
 
     const statusConfig = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
 
+    // Create a bound action for this specific order
+    async function updateStatusAction(newStatus) {
+      "use server";
+      return await updateOrderStatus(order.id, newStatus);
+    }
+
     return (
       <div className="space-y-6">
         {/* Header */}
@@ -114,15 +121,10 @@ async function OrderDetailContent({ orderId }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <div
-              className={`px-3 py-1.5 rounded-full text-sm font-medium ${statusConfig.color}`}
-            >
-              {statusConfig.label}
-            </div>
-            <button className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">
-              <FiEdit className="h-4 w-4" />
-              Update Status
-            </button>
+            <UpdateOrderStatus
+              currentStatus={order.status}
+              action={updateStatusAction}
+            />
           </div>
         </div>
 
@@ -315,9 +317,9 @@ async function OrderDetailContent({ orderId }) {
   }
 }
 
-// Main page component
+// ✅ MAIN FIX: Properly await params
 export default async function OrderDetailPage({ params }) {
-  const { id } = params;
+  const { id } = await params; // ✅ FIXED: Await params before destructuring
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">

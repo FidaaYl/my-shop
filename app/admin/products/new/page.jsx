@@ -20,47 +20,47 @@ function FormSkeleton() {
   );
 }
 
-// ✅ FIXED: Server Action with proper error handling
-// In your app/admin/products/new/page.jsx - Replace the createProductAction
 async function createProductAction(formData) {
   "use server";
 
-  try {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-          setAll(cookiesToSet) {
-            try {
-              cookiesToSet.forEach(({ name, value, options }) =>
-                cookieStore.set(name, value, options)
-              );
-            } catch (error) {
-              console.warn("Cookie setAll failed:", error.message);
-            }
-          },
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
         },
-      }
-    );
+        setAll(cookiesToSet) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            );
+          } catch (error) {
+            console.warn("Cookie setAll failed:", error.message);
+          }
+        },
+      },
+    }
+  );
 
+  try {
     const rawData = {
       name: formData.get("name"),
       description: formData.get("description"),
       price: parseFloat(formData.get("price")),
-      image_url: formData.get("image_url"), // ✅ Already uploaded URL from client
+      image_url: formData.get("image_url"),
       category_id: parseInt(formData.get("category_id")),
       status: formData.get("status"),
     };
 
     // Validate required fields
     if (!rawData.name || !rawData.price || !rawData.category_id) {
-      console.error("Missing required fields");
-      return { error: "Name, price, and category are required." };
+      const errorMessage = "Name, price, and category are required.";
+      console.error(errorMessage);
+      // ✅ FIX: Return an error object instead of throwing
+      return { error: errorMessage };
     }
 
     console.log("Inserting product:", rawData);
@@ -72,20 +72,25 @@ async function createProductAction(formData) {
 
     if (error) {
       console.error("Supabase insert error:", error);
-      return { error: "Failed to create product. Please try again." };
+      // ✅ FIX: Return a user-friendly error object
+      return { error: `Failed to create product: ${error.message}` };
     }
 
     console.log("Product created successfully:", data);
-    revalidatePath("/admin/products");
-    redirect("/admin/products");
   } catch (err) {
+    // This now only catches unexpected errors like parsing failures
     console.error("Unexpected error in createProductAction:", err);
-    return { error: "An unexpected error occurred." };
+    return { error: "An unexpected server error occurred." };
   }
+
+  // ✅ FIX: Redirect and revalidate *after* the try...catch block
+  // This prevents the 'NEXT_REDIRECT' error from being caught.
+  revalidatePath("/admin/products");
+  redirect("/admin/products");
 }
 async function NewProductForm() {
   try {
-    const cookieStore = await cookies(); // ✅ Added await
+    const cookieStore = await cookies();
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,

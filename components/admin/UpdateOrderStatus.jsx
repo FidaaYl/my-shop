@@ -2,7 +2,7 @@
 "use client";
 import { useState, useTransition, useRef, useEffect } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/common/Button";
+import { Button } from "@/components/common/Button"; // Using your existing Button component
 import {
   FiCheck,
   FiClock,
@@ -173,12 +173,13 @@ export default function UpdateOrderStatus({ currentStatus, action }) {
               <div className="flex gap-2">
                 <Button
                   onClick={handleUpdate}
-                  disabled={isPending || selectedStatus === currentStatus}
-                  variant="primary"
+                  disabled={selectedStatus === currentStatus}
+                  loading={isPending}
+                  variant="default"
                   size="sm"
                   className="flex-1"
                 >
-                  {isPending ? "Updating..." : "Update"}
+                  Update
                 </Button>
                 <Button
                   onClick={() => {

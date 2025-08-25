@@ -7,7 +7,6 @@ import { Suspense } from "react";
 import { FiEdit3, FiArrowLeft } from "react-icons/fi";
 import Link from "next/link";
 
-// Loading component
 function EditFormSkeleton() {
   return (
     <div className="animate-pulse space-y-6">
@@ -23,10 +22,9 @@ function EditFormSkeleton() {
 }
 
 async function EditProductForm({ productId }) {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   try {
-    // Fetch product and categories in parallel
     const [productResult, categoriesResult] = await Promise.all([
       supabase.from("products").select("*").eq("id", productId).single(),
       supabase.from("categories").select("id, name").order("name"),
@@ -48,53 +46,78 @@ async function EditProductForm({ productId }) {
     const product = productResult.data;
     const categories = categoriesResult.data;
 
-    // Server Action for updating product
     async function updateProductAction(formData) {
       "use server";
 
-      try {
-        const supabase = createClient();
+      const supabase = await createClient();
+      const formProductId = formData.get("id")?.toString().trim() || productId;
 
-        // Validate required fields
-        if (!formData.name || !formData.price || !formData.category_id) {
-          return {
-            success: false,
-            error: { message: "Please fill in all required fields." },
-          };
+      try {
+        const name = formData.get("name")?.toString().trim();
+        const description =
+          formData.get("description")?.toString().trim() || "";
+        const price = formData.get("price")?.toString().trim();
+        const image_url = formData.get("image_url")?.toString().trim() || "";
+        const status = formData.get("status")?.toString().trim() || "draft";
+        const category_id = formData.get("category_id")?.toString().trim();
+
+        const missingFields = [];
+        if (!name) missingFields.push("name");
+        if (!price) missingFields.push("price");
+        if (!category_id) missingFields.push("category_id");
+
+        if (missingFields.length > 0) {
+          throw new Error(
+            `Missing required fields: ${missingFields.join(", ")}`
+          );
         }
 
-        // Remove id from formData to avoid issues
-        const { id: formProductId, ...productData } = formData;
+        const parsedPrice = parseFloat(price);
+        if (isNaN(parsedPrice) || parsedPrice < 0) {
+          throw new Error("Please enter a valid price (0 or greater).");
+        }
 
-        // Ensure price is a number
-        productData.price = parseFloat(productData.price);
+        let parsedCategoryId = /^\d+$/.test(category_id)
+          ? parseInt(category_id, 10)
+          : category_id;
+
+        // ✅ FIX: Remove `updated_at`. The database should handle this automatically.
+        const updateData = {
+          name,
+          description,
+          price: parsedPrice,
+          image_url,
+          status,
+          category_id: parsedCategoryId,
+          // ❌ REMOVED: updated_at: new Date().toISOString(),
+        };
+
+        console.log("Update data:", updateData);
+        console.log("Updating product ID:", formProductId);
 
         const { data, error } = await supabase
           .from("products")
-          .update(productData)
-          .eq("id", formProductId || productId)
+          .update(updateData)
+          .eq("id", formProductId)
           .select()
           .single();
 
         if (error) {
           console.error("Supabase error updating product:", error);
-          return {
-            success: false,
-            error: { message: "Failed to update product. Please try again." },
-          };
+          throw new Error(`Failed to update product: ${error.message}`);
         }
 
-        // Revalidate pages and redirect
-        revalidatePath("/admin/products");
-        revalidatePath(`/admin/products/${formProductId || productId}/edit`);
-        redirect("/admin/products");
+        console.log("Product updated successfully:", data);
       } catch (error) {
-        console.error("Unexpected error:", error);
-        return {
-          success: false,
-          error: { message: "An unexpected error occurred." },
-        };
+        console.error("Error in updateProductAction:", error);
+        // Let the form handle displaying the error message
+        return { error: error.message || "An unexpected error occurred." };
       }
+
+      // ✅ FIX: Redirect and revalidate *after* the try...catch block
+      revalidatePath("/admin/products");
+      revalidatePath(`/admin/products/${formProductId}/edit`);
+      redirect("/admin/products");
     }
 
     return (
@@ -125,35 +148,27 @@ async function EditProductForm({ productId }) {
   }
 }
 
-// ✅ FIX: Helper function to validate product ID (supports both UUID and integer)
 function isValidProductId(id) {
-  // Check if it's a valid UUID
   const uuidRegex =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-  // Check if it's a valid positive integer
   const integerRegex = /^\d+$/;
-
   return uuidRegex.test(id) || integerRegex.test(id);
 }
 
 export default async function EditProductPage({ params }) {
-  const productId = params.id;
+  const { id: productId } = await params;
 
-  // ✅ FIX: Updated validation to support both UUID and integer IDs
   if (!isValidProductId(productId)) {
     console.log(`Invalid product ID format: ${productId}`);
     notFound();
   }
 
-  // ✅ FIX: Convert to number if it's an integer string (for database queries)
   const processedProductId = /^\d+$/.test(productId)
     ? parseInt(productId, 10)
     : productId;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-      {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-4 mb-4">
           <Link
@@ -164,7 +179,6 @@ export default async function EditProductPage({ params }) {
             Back to Products
           </Link>
         </div>
-
         <div className="flex items-center gap-3">
           <div className="p-2 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
             <FiEdit3 className="h-6 w-6 text-amber-600 dark:text-amber-400" />
@@ -179,8 +193,6 @@ export default async function EditProductPage({ params }) {
           </div>
         </div>
       </div>
-
-      {/* Form Container */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 lg:p-8">
         <Suspense fallback={<EditFormSkeleton />}>
           <EditProductForm productId={processedProductId} />
