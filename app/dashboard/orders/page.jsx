@@ -10,6 +10,7 @@ import {
 } from "react-icons/fi";
 import { orderService } from "@/lib/services/order.service.js";
 import Link from "next/link";
+import Image from "next/image"; // ✅ 1. Import the Next.js Image component
 
 // Status configuration
 const STATUS_CONFIG = {
@@ -141,13 +142,18 @@ export default async function OrdersPage() {
                           key={item.id}
                           className="flex items-center space-x-4"
                         >
-                          <div className="flex-shrink-0 h-12 w-12 bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
+                          {/* ✅ 2. Use a relative container for the Image */}
+                          <div className="relative flex-shrink-0 h-12 w-12 bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
                             {item.products?.image_url ? (
-                              <img
+                              // ✅ 3. Replace <img> with <Image> component
+                              <Image
                                 src={item.products.image_url}
                                 alt={item.products?.name || "Product"}
-                                className="h-full w-full object-cover"
+                                fill // Tells the image to fill its parent div
+                                sizes="48px" // Hints to the browser that the image is small (48px = 3rem)
+                                className="object-cover"
                               />
+                              
                             ) : (
                               <div className="h-full w-full flex items-center justify-center">
                                 <FiPackage className="h-6 w-6 text-gray-400" />
