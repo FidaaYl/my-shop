@@ -1,128 +1,131 @@
-// app/(dashboard)/orders/page.jsx
-import { orderService } from "@/lib/services/order.service";
-import { formatPrice } from "@/lib/utils/formatters";
+// app/dashboard/orders/page.jsx
 import { format } from "date-fns";
-import Image from "next/image";
 import {
-  FiShoppingBag,
-  FiClock,
-  FiTruck,
-  FiCheckCircle,
   FiPackage,
+  FiClock,
+  FiCheck,
+  FiX,
+  FiTruck,
+  FiEye,
 } from "react-icons/fi";
+import { orderService } from "@/lib/services/order.service.js";
+import Link from "next/link";
+
+// Status configuration
+const STATUS_CONFIG = {
+  pending: {
+    label: "Pending",
+    color:
+      "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400",
+    icon: FiClock,
+  },
+  confirmed: {
+    label: "Confirmed",
+    color: "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400",
+    icon: FiCheck,
+  },
+  shipped: {
+    label: "Shipped",
+    color:
+      "bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400",
+    icon: FiTruck,
+  },
+  delivered: {
+    label: "Delivered",
+    color:
+      "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400",
+    icon: FiCheck,
+  },
+  cancelled: {
+    label: "Cancelled",
+    color: "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400",
+    icon: FiX,
+  },
+};
+
+// Format price helper
+function formatPrice(amount) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(amount / 100);
+}
 
 export default async function OrdersPage() {
+  // ✅ FIX: Now this will work with the orderService.getMyOrders() method
   const orders = await orderService.getMyOrders();
 
-  const getStatusIcon = (status) => {
-    switch (status.toLowerCase()) {
-      case "pending":
-        return <FiClock className="w-4 h-4" />;
-      case "processing":
-        return <FiPackage className="w-4 h-4" />;
-      case "shipped":
-        return <FiTruck className="w-4 h-4" />;
-      case "delivered":
-        return <FiCheckCircle className="w-4 h-4" />;
-      default:
-        return <FiShoppingBag className="w-4 h-4" />;
-    }
-  };
+  if (!orders || orders.length === 0) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-20 px-4">
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-8">
+            My Orders
+          </h1>
 
-  const getStatusColor = (status) => {
-    switch (status.toLowerCase()) {
-      case "pending":
-        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400";
-      case "processing":
-        return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400";
-      case "shipped":
-        return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400";
-      case "delivered":
-        return "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400";
-      default:
-        return "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300";
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 py-8">
-      <div className="max-w-6xl mx-auto px-4">
-        {/* Header */}
-        <div className="mb-12">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="p-3 bg-gradient-to-r from-green-500 to-blue-600 rounded-2xl">
-              <FiShoppingBag className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
-                Order History
-              </h1>
-              <p className="text-gray-500 dark:text-gray-400">
-                Track and view all your past orders
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {orders.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 p-12 text-center">
-            <div className="w-24 h-24 bg-gradient-to-r from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 rounded-full flex items-center justify-center mx-auto mb-6">
-              <FiShoppingBag className="w-10 h-10 text-gray-400" />
-            </div>
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-12 text-center">
+            <FiPackage className="h-16 w-16 text-gray-400 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-              No Orders Yet
+              No orders yet
             </h3>
             <p className="text-gray-500 dark:text-gray-400 mb-6">
-              You haven't placed any orders yet. Start shopping to see your
-              orders here!
+              When you place your first order, it will appear here.
             </p>
+            <Link
+              href="/products"
+              className="inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Start Shopping
+            </Link>
           </div>
-        ) : (
-          <div className="space-y-6">
-            {orders.map((order) => (
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-20 px-4">
+      <div className="max-w-6xl mx-auto">
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-8">
+          My Orders
+        </h1>
+
+        <div className="space-y-6">
+          {orders.map((order) => {
+            const statusConfig =
+              STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
+            const StatusIcon = statusConfig.icon;
+
+            return (
               <div
                 key={order.id}
-                className="bg-white dark:bg-gray-800 rounded-3xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 overflow-hidden hover:shadow-2xl transition-all duration-300"
+                className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-md transition-shadow"
               >
                 {/* Order Header */}
-                <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700/50 dark:to-gray-600/50 p-6 border-b border-gray-200/50 dark:border-gray-600/50">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                      <div className="p-2 bg-white dark:bg-gray-700 rounded-xl shadow-sm">
-                        <FiShoppingBag className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-                      </div>
+                <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4">
                       <div>
-                        <p className="font-semibold text-gray-900 dark:text-white">
-                          Order #{order.id.slice(0, 8).toUpperCase()}
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                          Order #{order.id.toString().slice(0, 8)}
                         </p>
                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                          {format(
-                            new Date(order.created_at),
-                            "MMMM d, yyyy 'at' h:mm a"
-                          )}
+                          Placed on{" "}
+                          {format(new Date(order.created_at), "MMMM dd, yyyy")}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
-                      <span
-                        className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
-                          order.status
-                        )}`}
+                    <div className="flex items-center space-x-4">
+                      <div
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${statusConfig.color}`}
                       >
-                        {getStatusIcon(order.status)}
-                        {order.status}
-                      </span>
+                        <StatusIcon className="h-4 w-4" />
+                        {statusConfig.label}
+                      </div>
                       <div className="text-right">
-                        <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                        <p className="text-lg font-bold text-gray-900 dark:text-white">
                           {formatPrice(order.total_amount)}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {order.order_items.reduce(
-                            (sum, item) => sum + item.quantity,
-                            0
-                          )}{" "}
-                          items
                         </p>
                       </div>
                     </div>
@@ -130,45 +133,61 @@ export default async function OrdersPage() {
                 </div>
 
                 {/* Order Items */}
-                <div className="p-6">
-                  <div className="grid gap-4">
-                    {order.order_items.map((item, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700/30 rounded-2xl hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors"
+                {order.order_items && order.order_items.length > 0 && (
+                  <div className="p-6">
+                    <div className="space-y-3">
+                      {order.order_items.slice(0, 3).map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center space-x-4"
+                        >
+                          <div className="flex-shrink-0 h-12 w-12 bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
+                            {item.products?.image_url ? (
+                              <img
+                                src={item.products.image_url}
+                                alt={item.products?.name || "Product"}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="h-full w-full flex items-center justify-center">
+                                <FiPackage className="h-6 w-6 text-gray-400" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                              {item.products?.name || "Product"}
+                            </p>
+                            <p className="text-sm text-gray-500 dark:text-gray-400">
+                              Qty: {item.quantity} × {formatPrice(item.price)}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+
+                      {order.order_items.length > 3 && (
+                        <p className="text-sm text-gray-500 dark:text-gray-400 text-center pt-2">
+                          +{order.order_items.length - 3} more items
+                        </p>
+                      )}
+                    </div>
+
+                    {/* View Details Button */}
+                    <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+                      <Link
+                        href={`/dashboard/orders/${order.id}`}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:hover:bg-blue-900/30 rounded-lg transition-colors text-sm font-medium"
                       >
-                        <div className="relative w-16 h-16 flex-shrink-0 rounded-xl overflow-hidden bg-white dark:bg-gray-600">
-                          <Image
-                            src={item.products.image_url || "/placeholder.png"}
-                            alt={item.products.name}
-                            fill
-                            className="object-cover"
-                          />
-                        </div>
-                        <div className="flex-grow min-w-0">
-                          <h4 className="font-semibold text-gray-900 dark:text-white truncate">
-                            {item.products.name}
-                          </h4>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
-                            Quantity: {item.quantity}
-                          </p>
-                        </div>
-                        <div className="text-right flex-shrink-0">
-                          <p className="font-semibold text-gray-900 dark:text-white">
-                            {formatPrice(item.price)}
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">
-                            {formatPrice(item.price / item.quantity)} each
-                          </p>
-                        </div>
-                      </div>
-                    ))}
+                        <FiEye className="h-4 w-4" />
+                        View Order Details
+                      </Link>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
     </div>
   );

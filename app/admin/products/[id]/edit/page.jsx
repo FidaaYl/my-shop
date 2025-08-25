@@ -64,7 +64,7 @@ async function EditProductForm({ productId }) {
         }
 
         // Remove id from formData to avoid issues
-        const { id: productId, ...productData } = formData;
+        const { id: formProductId, ...productData } = formData;
 
         // Ensure price is a number
         productData.price = parseFloat(productData.price);
@@ -72,7 +72,7 @@ async function EditProductForm({ productId }) {
         const { data, error } = await supabase
           .from("products")
           .update(productData)
-          .eq("id", productId)
+          .eq("id", formProductId || productId)
           .select()
           .single();
 
@@ -86,7 +86,7 @@ async function EditProductForm({ productId }) {
 
         // Revalidate pages and redirect
         revalidatePath("/admin/products");
-        revalidatePath(`/admin/products/${productId}/edit`);
+        revalidatePath(`/admin/products/${formProductId || productId}/edit`);
         redirect("/admin/products");
       } catch (error) {
         console.error("Unexpected error:", error);
@@ -125,15 +125,31 @@ async function EditProductForm({ productId }) {
   }
 }
 
+// ✅ FIX: Helper function to validate product ID (supports both UUID and integer)
+function isValidProductId(id) {
+  // Check if it's a valid UUID
+  const uuidRegex =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  // Check if it's a valid positive integer
+  const integerRegex = /^\d+$/;
+
+  return uuidRegex.test(id) || integerRegex.test(id);
+}
+
 export default async function EditProductPage({ params }) {
   const productId = params.id;
 
-  // Validate product ID format (assuming UUID)
-  const uuidRegex =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if (!uuidRegex.test(productId)) {
+  // ✅ FIX: Updated validation to support both UUID and integer IDs
+  if (!isValidProductId(productId)) {
+    console.log(`Invalid product ID format: ${productId}`);
     notFound();
   }
+
+  // ✅ FIX: Convert to number if it's an integer string (for database queries)
+  const processedProductId = /^\d+$/.test(productId)
+    ? parseInt(productId, 10)
+    : productId;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -167,7 +183,7 @@ export default async function EditProductPage({ params }) {
       {/* Form Container */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 lg:p-8">
         <Suspense fallback={<EditFormSkeleton />}>
-          <EditProductForm productId={productId} />
+          <EditProductForm productId={processedProductId} />
         </Suspense>
       </div>
     </div>
