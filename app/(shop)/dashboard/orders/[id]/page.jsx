@@ -16,7 +16,7 @@ import {
   FiTruck,
   FiX,
 } from "react-icons/fi";
-
+import { formatCurrency } from "@/lib/utils/formatters";
 // Status configuration (consistent with the list page)
 const STATUS_CONFIG = {
   pending: {
@@ -142,10 +142,10 @@ export default async function OrderDetailPage({ params }) {
                     </div>
                     <div className="text-right">
                       <p className="font-medium text-gray-900 dark:text-white">
-                        {formatPrice(item.price * item.quantity)}
+                        {formatCurrency(item.price * item.quantity)}
                       </p>
                       <p className="text-sm text-gray-500 dark:text-gray-400">
-                        {formatPrice(item.price)} each
+                        {formatCurrency(item.price)} each
                       </p>
                     </div>
                   </div>
@@ -167,7 +167,7 @@ export default async function OrderDetailPage({ params }) {
                     Subtotal
                   </span>
                   <span className="text-gray-900 dark:text-white font-medium">
-                    {formatPrice(order.total_amount)}
+                    {formatCurrency(order.total_amount)}
                   </span>
                 </div>
                 {/* Add shipping and taxes here if applicable */}
@@ -175,7 +175,7 @@ export default async function OrderDetailPage({ params }) {
                   <div className="flex justify-between font-bold text-base">
                     <span className="text-gray-900 dark:text-white">Total</span>
                     <span className="text-gray-900 dark:text-white">
-                      {formatPrice(order.total_amount)}
+                      {formatCurrency(order.total_amount)}
                     </span>
                   </div>
                 </div>

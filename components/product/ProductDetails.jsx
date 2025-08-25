@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/contexts/CartContext";
 import ProductTabs from "@/components/product/ProductTabs";
 import { createClient } from "@/lib/utils/supabase/client";
+
 import {
   FiStar,
   FiHeart,
@@ -24,6 +25,7 @@ import {
 } from "react-icons/fi";
 import { toast } from "sonner";
 import { useWishlist } from "@/contexts/WishlistContext"; // ✅ Import wishlist hook
+import { formatCurrency } from "@/lib/utils/formatters";
 
 const StarIcon = ({ filled }) => (
   <FiStar
@@ -54,7 +56,9 @@ export default function ProductDetails({ product }) {
   // Get the current user session when the component loads
   useEffect(() => {
     const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       setUser(user);
     };
     getUser();
@@ -81,8 +85,8 @@ export default function ProductDetails({ product }) {
   };
   const handleToggleLike = () => {
     if (!user) {
-      alert('Please sign in to add items to your wishlist.');
-      router.push('/login');
+      alert("Please sign in to add items to your wishlist.");
+      router.push("/login");
       return;
     }
     if (isWishlisted) {
@@ -120,7 +124,6 @@ export default function ProductDetails({ product }) {
         </nav>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-16 mb-20">
           <div className="space-y-6">
-            
             <div className="relative group">
               <div className="aspect-square bg-gradient-to-br from-gray-900 to-gray-800 rounded-3xl overflow-hidden border border-gray-700/50 shadow-2xl">
                 <img
@@ -157,19 +160,26 @@ export default function ProductDetails({ product }) {
             <div className="flex content-between justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="px-3 py-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-bold rounded-full uppercase tracking-wider">
-                Bestseller
+                  Bestseller
                 </span>
                 <span className="px-3 py-1 bg-green-500/20 text-green-400 text-xs font-bold rounded-full">
-                In Stock
+                  In Stock
                 </span>
               </div>
               <div>
-                  <button onClick={handleToggleLike} className="p-3 hover:bg-gray-800/50 rounded-full transition-colors relative">
-                <FiHeart className={`w-5 h-5 transition-colors ${isWishlisted ? 'text-red-500 fill-current' : 'text-gray-400 hover:text-red-400'}`} />
-              </button>
+                <button
+                  onClick={handleToggleLike}
+                  className="p-3 hover:bg-gray-800/50 rounded-full transition-colors relative"
+                >
+                  <FiHeart
+                    className={`w-5 h-5 transition-colors ${
+                      isWishlisted
+                        ? "text-red-500 fill-current"
+                        : "text-gray-400 hover:text-red-400"
+                    }`}
+                  />
+                </button>
               </div>
-              
-              
             </div>
             <div className="space-y-4">
               <h1 className="text-4xl xl:text-5xl font-bold leading-tight bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
@@ -190,11 +200,13 @@ export default function ProductDetails({ product }) {
             </div>
             <div className="flex items-center gap-4">
               <span className="text-5xl font-black text-white">
-                ${product.price}
+                {formatCurrency(product.price, { compact: true })}
               </span>
               <div className="flex flex-col">
                 <span className="text-xl text-gray-500 line-through">
-                  ${(parseFloat(product.price) * 1.4).toFixed(2)}
+                  {formatCurrency(parseFloat(product.price) * 1.4, {
+                    compact: true,
+                  })}
                 </span>
                 <span className="text-sm text-green-400 font-semibold">
                   Save 30%

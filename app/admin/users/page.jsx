@@ -1,10 +1,11 @@
 // app/admin/users/page.jsx
+
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { FiUsers, FiUserX } from "react-icons/fi";
 import { format } from "date-fns";
-import RoleManager from "@/components/admin/RoleManager"; // ✅ Import our new component
+import RoleManager from "@/components/admin/RoleManager";
 
 async function getAllUsers() {
   const cookieStore = await cookies();
@@ -40,7 +41,7 @@ async function getAllUsers() {
   return users;
 }
 
-// ✅ THIS IS THE SERVER ACTION
+// ✅ THIS IS THE SERVER ACTION WITH THE FIX APPLIED
 async function updateRoleAction(userId, newRole) {
   "use server";
 
@@ -59,21 +60,21 @@ async function updateRoleAction(userId, newRole) {
               cookieStore.set(name, value, options)
             );
           } catch (error) {
-            console.warn("Cookie setAll failed:", error.message);
+            // This can be ignored on server components
           }
         },
       },
     }
   );
 
-  // Update the user's metadata in the auth schema
+  // ⭐️ THE FIX IS HERE: We are now writing to the secure `app_metadata` ⭐️
   const { error: metaError } = await supabaseAdmin.auth.admin.updateUserById(
     userId,
-    { user_metadata: { role: newRole } }
+    { app_metadata: { role: newRole } }
   );
 
   if (metaError) {
-    console.error("Error updating user metadata:", metaError);
+    console.error("Error updating user app_metadata:", metaError);
     return { error: "Failed to update user role in authentication system." };
   }
 
@@ -94,7 +95,6 @@ async function updateRoleAction(userId, newRole) {
 export default async function AdminUsersPage() {
   const users = await getAllUsers();
 
-  // ✅ FIXED: Get the current admin's ID to prevent them from changing their own role
   const cookieStore = await cookies();
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -179,8 +179,6 @@ export default async function AdminUsersPage() {
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm">
-                  {/* ✅ Replace the static span with our interactive RoleManager */}
-                  {/* Prevent admins from accidentally locking themselves out */}
                   {user.id === currentAdmin?.id ? (
                     <span className="font-semibold text-gray-500 italic">
                       You

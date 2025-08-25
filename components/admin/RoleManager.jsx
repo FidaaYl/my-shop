@@ -7,10 +7,11 @@ import { Button } from "@/components/common/Button";
 import { FiSave } from "react-icons/fi";
 
 export default function RoleManager({ user, updateRoleAction }) {
+  // ⭐️ FIX: Read the role from the secure `app_metadata` field.
+  const originalRole = user.app_metadata?.role || "customer";
+
   // State to hold the selected role in the dropdown
-  const [selectedRole, setSelectedRole] = useState(
-    user.user_metadata?.role || "customer"
-  );
+  const [selectedRole, setSelectedRole] = useState(originalRole);
   const [isPending, startTransition] = useTransition();
 
   const handleSave = () => {
@@ -20,21 +21,23 @@ export default function RoleManager({ user, updateRoleAction }) {
       if (result?.error) {
         toast.error(result.error);
         // If the update fails, revert the dropdown to the original role
-        setSelectedRole(user.user_metadata?.role || "customer");
+        setSelectedRole(originalRole);
       } else {
         toast.success(`User role updated to ${selectedRole}.`);
       }
     });
   };
 
-  const hasChanged = selectedRole !== (user.user_metadata?.role || "customer");
+  // ⭐️ FIX: Compare against the original role from `app_metadata`.
+  const hasChanged = selectedRole !== originalRole;
 
   return (
     <div className="flex items-center gap-2">
       <select
         value={selectedRole}
         onChange={(e) => setSelectedRole(e.target.value)}
-        className="block w-full rounded-md border-gray-300 py-1 pl-3 pr-8 text-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700"
+        className="block w-full rounded-md border-gray-300 py-1 pl-3 pr-8 text-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+        aria-label={`Current role: ${originalRole}`}
       >
         <option value="customer">Customer</option>
         <option value="admin">Admin</option>

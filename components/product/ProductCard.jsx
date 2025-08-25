@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { FiHeart, FiShoppingCart, FiEye, FiStar, FiZap } from "react-icons/fi";
 import { useState } from "react";
+import { formatCurrency } from "@/lib/utils/formatters"; // <-- 1. IMPORT our new function
 
 export default function ProductCard({ product }) {
   const [isLiked, setIsLiked] = useState(false);
@@ -69,9 +70,9 @@ export default function ProductCard({ product }) {
               src={product.image || product.image_url}
               alt={product.name}
               fill
+              className="object-cover group-hover:scale-110 transition-transform duration-700"
               // ✅ FIX: Add the `sizes` prop to describe your responsive grid layout.
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-cover group-hover:scale-110 transition-transform duration-700"
               onError={() => setImageError(true)}
             />
           ) : (
@@ -112,10 +113,12 @@ export default function ProductCard({ product }) {
             </span>
           </div>
           <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
-            ${product.price}
+            {formatCurrency(product.price, { compact: true })}{" "}
+            {/* <-- 2. USE the function */}
           </p>
           <p className="text-sm text-gray-600 dark:text-gray-400 line-through">
-            ${originalPrice}
+            {formatCurrency(originalPrice, { compact: true })}{" "}
+            {/* <-- 3. USE the function */}
           </p>
         </div>
       </div>

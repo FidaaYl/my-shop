@@ -11,7 +11,7 @@ import {
 import { orderService } from "@/lib/services/order.service.js";
 import Link from "next/link";
 import Image from "next/image"; // ✅ 1. Import the Next.js Image component
-
+import { formatCurrency } from "@/lib/utils/formatters";
 // Status configuration
 const STATUS_CONFIG = {
   pending: {
@@ -126,7 +126,7 @@ export default async function OrdersPage() {
                       </div>
                       <div className="text-right">
                         <p className="text-lg font-bold text-gray-900 dark:text-white">
-                          {formatPrice(order.total_amount)}
+                          {formatCurrency(order.total_amount)}
                         </p>
                       </div>
                     </div>
@@ -153,7 +153,6 @@ export default async function OrdersPage() {
                                 sizes="48px" // Hints to the browser that the image is small (48px = 3rem)
                                 className="object-cover"
                               />
-                              
                             ) : (
                               <div className="h-full w-full flex items-center justify-center">
                                 <FiPackage className="h-6 w-6 text-gray-400" />
@@ -165,7 +164,8 @@ export default async function OrdersPage() {
                               {item.products?.name || "Product"}
                             </p>
                             <p className="text-sm text-gray-500 dark:text-gray-400">
-                              Qty: {item.quantity} × {formatPrice(item.price)}
+                              Qty: {item.quantity} ×{" "}
+                              {formatCurrency(item.price)}
                             </p>
                           </div>
                         </div>

@@ -2,7 +2,7 @@
 "use client";
 
 import { useCart } from "@/contexts/CartContext";
-import { formatPrice } from "@/lib/utils/formatters";
+import { formatCurrency } from "@/lib/utils/formatters";
 
 export default function CartSummary({
   showShipping = false,
@@ -21,7 +21,7 @@ export default function CartSummary({
       <div className="flex justify-between text-sm">
         <span className="text-gray-600 dark:text-gray-400">Subtotal</span>
         <span className="text-gray-900 dark:text-white">
-          {formatPrice(cartTotal)}
+          {formatCurrency(cartTotal)}
         </span>
       </div>
 
@@ -29,7 +29,7 @@ export default function CartSummary({
         <div className="flex justify-between text-sm">
           <span className="text-gray-600 dark:text-gray-400">Shipping</span>
           <span className="text-gray-900 dark:text-white">
-            {formatPrice(shipping)}
+            {formatCurrency(shipping)}
           </span>
         </div>
       )}
@@ -38,7 +38,7 @@ export default function CartSummary({
         <div className="flex justify-between text-sm">
           <span className="text-gray-600 dark:text-gray-400">Tax</span>
           <span className="text-gray-900 dark:text-white">
-            {formatPrice(tax)}
+            {formatCurrency(tax)}
           </span>
         </div>
       )}
@@ -47,7 +47,7 @@ export default function CartSummary({
         <div className="flex justify-between text-lg font-semibold pt-3 border-t border-gray-200 dark:border-gray-700">
           <span className="text-gray-900 dark:text-white">Total</span>
           <span className="text-gray-900 dark:text-white">
-            {formatPrice(finalTotal)}
+            {formatCurrency(finalTotal)}
           </span>
         </div>
       )}

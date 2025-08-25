@@ -10,6 +10,7 @@ import {
   FiMenu,
   FiX,
   FiUser,
+  FiLogOut, // <-- Added for the logout button
 } from "react-icons/fi";
 import { useEffect, useState, useRef } from "react";
 import { useCart } from "@/contexts/CartContext";
@@ -26,25 +27,30 @@ export function NavbarActions() {
   const cartRef = useRef(null);
   const router = useRouter();
 
+  // --- AUTH LOGIC ---
   const [user, setUser] = useState(null);
+  const [loadingUser, setLoadingUser] = useState(true); // <-- Added for better loading state
   const supabase = createClient();
 
   useEffect(() => {
-    setMounted(true);
+    setMounted(true); // Handles theme mounting
+
+    // --- REFINED AUTH EFFECT ---
+    const checkUserSession = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      setUser(session?.user ?? null);
+      setLoadingUser(false);
+    };
+
+    checkUserSession();
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
     });
-
-    const getInitialUser = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      setUser(user);
-    };
-    getInitialUser();
 
     return () => subscription?.unsubscribe();
   }, [supabase.auth]);
@@ -62,17 +68,18 @@ export function NavbarActions() {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     setIsMenuOpen(false); // Close mobile menu on logout
-    router.push("/");
-    router.refresh();
+    router.push("/"); // Navigate home
+    router.refresh(); // Force a server-side refresh to clear user state everywhere
   };
 
-  if (!mounted) {
-    // Render a placeholder to prevent hydration mismatch and layout shift
+  // Renders a placeholder for all actions until theme and user are loaded
+  if (!mounted || loadingUser) {
     return (
-      <div className="flex items-center space-x-2">
-        <div className="w-[44px] h-[44px] p-3 rounded-xl bg-gray-100/80 dark:bg-gray-800/80"></div>
-        <div className="w-[44px] h-[44px] p-3 rounded-xl bg-gray-100/80 dark:bg-gray-800/80"></div>
-        <div className="lg:hidden w-[44px] h-[44px] p-3 rounded-xl bg-gray-100/80 dark:bg-gray-800/80"></div>
+      <div className="flex items-center space-x-2 animate-pulse">
+        <div className="w-[44px] h-[44px] p-3 rounded-xl bg-gray-200 dark:bg-gray-800"></div>
+        <div className="w-[44px] h-[44px] p-3 rounded-xl bg-gray-200 dark:bg-gray-800"></div>
+        <div className="hidden sm:block w-[100px] h-[44px] rounded-xl bg-gray-200 dark:bg-gray-800"></div>
+        <div className="lg:hidden w-[44px] h-[44px] p-3 rounded-xl bg-gray-200 dark:bg-gray-800"></div>
       </div>
     );
   }
@@ -80,6 +87,7 @@ export function NavbarActions() {
   return (
     <div className="relative" ref={cartRef}>
       <div className="flex items-center space-x-2">
+        {/* --- Theme and Cart Buttons (Unchanged) --- */}
         <button
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           className="relative p-3 rounded-xl bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-300 group"
@@ -99,7 +107,6 @@ export function NavbarActions() {
           </div>
           <div className="absolute inset-0 bg-gradient-to-r from-violet-600 to-purple-600 rounded-xl opacity-0 group-hover:opacity-20 transition-opacity blur-lg"></div>
         </button>
-
         <button
           onClick={() => setIsCartOpen((prev) => !prev)}
           className="relative p-3 rounded-xl bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-300 group"
@@ -113,28 +120,44 @@ export function NavbarActions() {
           <div className="absolute inset-0 bg-gradient-to-r from-violet-600 to-purple-600 rounded-xl opacity-0 group-hover:opacity-20 transition-opacity blur-lg"></div>
         </button>
 
-        {user ? (
-          <Link
-            href="/dashboard/account"
-            className="hidden sm:block p-3 rounded-xl bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700"
-          >
-            <FiUser className="w-5 h-5" />
-          </Link>
-        ) : (
-          <div className="hidden sm:flex items-center gap-2">
-            <Link href="/login">
-              <button className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50">
-                Sign In
+        {/* --- ⭐️ UPDATED AUTH SECTION ⭐️ --- */}
+        <div className="hidden sm:flex items-center gap-2">
+          {user ? (
+            // User is LOGGED IN
+            <>
+              <Link
+                href="/dashboard/account"
+                className="p-3 rounded-xl bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                title="My Account"
+              >
+                <FiUser className="w-5 h-5" />
+              </Link>
+              <button
+                onClick={handleSignOut}
+                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl text-red-600 dark:text-red-400 bg-red-100/80 dark:bg-red-900/50 hover:bg-red-200/80 dark:hover:bg-red-900 transition-colors"
+                title="Sign Out"
+              >
+                <FiLogOut className="w-5 h-5" />
               </button>
-            </Link>
-            <Link href="/register">
-              <button className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm">
-                Sign Up
-              </button>
-            </Link>
-          </div>
-        )}
+            </>
+          ) : (
+            // User is LOGGED OUT
+            <>
+              <Link href="/login">
+                <button className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50">
+                  Sign In
+                </button>
+              </Link>
+              <Link href="/register">
+                <button className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm">
+                  Sign Up
+                </button>
+              </Link>
+            </>
+          )}
+        </div>
 
+        {/* --- Mobile Menu Button (Unchanged) --- */}
         <button
           onClick={() => setIsMenuOpen(!isMenuOpen)}
           className="lg:hidden relative p-3 rounded-xl bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-300"
@@ -156,6 +179,7 @@ export function NavbarActions() {
 
       <CartModal isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
 
+      {/* --- Mobile Menu Content (Unchanged) --- */}
       <div
         className={`lg:hidden fixed inset-0 z-40 transition-all duration-500 ${
           isMenuOpen ? "opacity-100 visible" : "opacity-0 invisible"

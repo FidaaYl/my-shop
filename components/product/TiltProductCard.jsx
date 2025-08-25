@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { useWishlist } from "@/contexts/WishlistContext"; // ✅ Import the new wishlist hook
 
 import { createClient } from "@/lib/utils/supabase/client";
+import { formatCurrency } from "@/lib/utils/formatters";
 export default function TiltProductCard({ product }) {
   const router = useRouter();
   const [isLiked, setIsLiked] = useState(false);
@@ -215,13 +216,16 @@ export default function TiltProductCard({ product }) {
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <span className="text-2xl font-black text-transparent bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-200 bg-clip-text">
-                  ${product.price}
+                  {formatCurrency(product.price, { compact: true })}{" "}
                 </span>
                 <span className="text-sm text-gray-500 line-through decoration-2">
-                  ${uiState.originalPrice}
+                  {formatCurrency(uiState.originalPrice, { compact: true })}
                 </span>
                 <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/30 px-2 py-1 rounded-full">
-                  Save ${(uiState.originalPrice - product.price).toFixed(2)}
+                  Save{" "}
+                  {formatCurrency(uiState.originalPrice - product.price, {
+                    compact: true,
+                  })}
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs">

@@ -10,8 +10,7 @@ import {
   FiTruck,
 } from "react-icons/fi";
 import { createClient } from "@/utils/supabase/server";
-
-// Status configuration
+import { formatCurrency } from "@/lib/utils/formatters"; // <-- ⭐️ THE FIX IS HERE
 const STATUS_CONFIG = {
   pending: {
     label: "Pending",
@@ -163,7 +162,7 @@ async function OrdersTable() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-semibold text-gray-900 dark:text-white">
-                      {formatPrice(order.total_amount)}
+                      {formatCurrency(order.total_amount)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <Link

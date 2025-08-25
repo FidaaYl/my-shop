@@ -4,7 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/contexts/CartContext";
-import { formatPrice } from "@/lib/utils/formatters";
+import { formatCurrency } from "@/lib/utils/formatters";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -200,12 +200,12 @@ export default function CheckoutClientPage({ user }) {
                                 {item.name}
                               </h3>
                               <p className="font-semibold text-gray-900 dark:text-white whitespace-nowrap">
-                                {formatPrice(item.price * item.quantity)}
+                                {formatCurrency(item.price * item.quantity)}
                               </p>
                             </div>
 
                             <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
-                              {formatPrice(item.price)} each
+                              {formatCurrency(item.price)} each
                             </p>
 
                             <div className="flex items-center justify-between">
@@ -263,24 +263,24 @@ export default function CheckoutClientPage({ user }) {
                   <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700/50 dark:to-gray-600/50 rounded-2xl p-6 space-y-4">
                     <div className="flex justify-between text-gray-600 dark:text-gray-400">
                       <span>Subtotal ({cartCount} items)</span>
-                      <span>{formatPrice(cartTotal)}</span>
+                      <span>{formatCurrency(cartTotal)}</span>
                     </div>
                     <div className="flex justify-between text-gray-600 dark:text-gray-400">
                       <div className="flex items-center gap-2">
                         <FiTruck className="w-4 h-4" />
                         <span>Shipping</span>
                       </div>
-                      <span>{formatPrice(shipping)}</span>
+                      <span>{formatCurrency(shipping)}</span>
                     </div>
                     <div className="flex justify-between text-gray-600 dark:text-gray-400">
                       <span>Tax (8%)</span>
-                      <span>{formatPrice(tax)}</span>
+                      <span>{formatCurrency(tax)}</span>
                     </div>
                     <div className="h-px bg-gradient-to-r from-transparent via-gray-300 dark:via-gray-600 to-transparent" />
                     <div className="flex justify-between text-xl font-bold text-gray-900 dark:text-white">
                       <span>Total</span>
                       <span className="text-green-600 dark:text-green-400">
-                        {formatPrice(finalTotal)}
+                        {formatCurrency(finalTotal)}
                       </span>
                     </div>
                   </div>
@@ -386,7 +386,7 @@ export default function CheckoutClientPage({ user }) {
                         <div className="flex items-center justify-center gap-3">
                           <FiLock className="w-5 h-5" />
                           <span>
-                            Complete Order • {formatPrice(finalTotal)}
+                            Complete Order • {formatCurrency(finalTotal)}
                           </span>
                         </div>
                       )}

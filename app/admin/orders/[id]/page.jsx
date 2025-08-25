@@ -12,6 +12,7 @@ import {
 import { createClient } from "@/lib/utils/supabase/server"; // ✅ FIXED: Correct import path
 import UpdateOrderStatus from "@/components/admin/UpdateOrderStatus";
 import { updateOrderStatus } from "@/lib/actions/order-actions";
+import { formatCurrency } from "@/lib/utils/formatters"; // <-- ⭐️ THE FIX IS HERE
 
 // Status configuration
 const STATUS_CONFIG = {
@@ -165,10 +166,10 @@ async function OrderDetailContent({ orderId }) {
 
                     <div className="text-right">
                       <p className="font-semibold text-gray-900 dark:text-white">
-                        {formatPrice(item.price * item.quantity)}
+                        {formatCurrency(item.price * item.quantity)}
                       </p>
                       <p className="text-sm text-gray-500 dark:text-gray-400">
-                        {formatPrice(item.price)} each
+                        {formatCurrency(item.price)} each
                       </p>
                     </div>
                   </div>
@@ -231,7 +232,7 @@ async function OrderDetailContent({ orderId }) {
                     Subtotal
                   </span>
                   <span className="text-gray-900 dark:text-white">
-                    {formatPrice(
+                    {formatCurrency(
                       order.total_amount - (order.shipping_cost || 0)
                     )}
                   </span>
@@ -243,7 +244,7 @@ async function OrderDetailContent({ orderId }) {
                       Shipping
                     </span>
                     <span className="text-gray-900 dark:text-white">
-                      {formatPrice(order.shipping_cost)}
+                      {formatCurrency(order.shipping_cost)}
                     </span>
                   </div>
                 )}
@@ -252,7 +253,7 @@ async function OrderDetailContent({ orderId }) {
                   <div className="flex justify-between font-semibold text-lg">
                     <span className="text-gray-900 dark:text-white">Total</span>
                     <span className="text-gray-900 dark:text-white">
-                      {formatPrice(order.total_amount)}
+                      {formatCurrency(order.total_amount)}
                     </span>
                   </div>
                 </div>

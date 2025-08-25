@@ -5,7 +5,7 @@ import Image from "next/image";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/utils/supabase/server";
 import { productService } from "@/lib/services/product.service";
-import { formatPrice } from "@/lib/utils/formatters";
+import { formatCurrency } from "@/lib/utils/formatters";
 import { FiEdit } from "react-icons/fi";
 import DeleteProductButton from "@/components/admin/DeleteProductButton";
 import AddProductButton from "@/components/admin/AddProductButton"; // ✅ Import the new component
@@ -113,7 +113,7 @@ export default async function AdminProductsPage() {
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-300">
-                  {formatPrice(product.price)}
+                  {formatCurrency(product.price, { compact: true })}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <div className="flex items-center justify-end gap-4">

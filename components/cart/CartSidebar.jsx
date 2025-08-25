@@ -4,7 +4,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useCart } from "@/contexts/CartContext";
-import { formatPrice } from "@/lib/utils/formatters";
+import { formatCurrency } from "@/lib/utils/formatters";
 import { FiX, FiTrash2, FiShoppingCart, FiMinus, FiPlus } from "react-icons/fi";
 
 export default function CartSidebar({ isOpen, onClose }) {
@@ -102,12 +102,12 @@ export default function CartSidebar({ isOpen, onClose }) {
                                 </Link>
                               </h3>
                               <p className="text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap">
-                                {formatPrice(item.price * item.quantity)}
+                                {formatCurrency(item.price * item.quantity)}
                               </p>
                             </div>
 
                             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                              {formatPrice(item.price)} each
+                              {formatCurrency(item.price)} each
                             </p>
 
                             {/* Quantity Controls */}
@@ -183,7 +183,7 @@ export default function CartSidebar({ isOpen, onClose }) {
                           Subtotal
                         </span>
                         <span className="text-lg font-bold text-gray-900 dark:text-white">
-                          {formatPrice(cartTotal)}
+                          {formatCurrency(cartTotal)}
                         </span>
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400">
