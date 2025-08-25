@@ -6,8 +6,8 @@ import { productService } from "@/lib/services/product.service.js";
 import ProductDetails from "@/components/product/ProductDetails";
 
 export default async function ProductDetailPage({ params }) {
-  const  id  = await params.id;
-
+  const awaitedParams = await params; // <-- 1. Await the whole object first
+  const { id } = awaitedParams;
   // This will now call the 'getProductById' function from the exported 'productService' object.
   const { success, product, error } = await productService.getProductById(id);
 

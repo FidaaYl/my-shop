@@ -9,8 +9,9 @@ import NavbarSearch from "@/components/layout/NavbarSearch"; // Assuming this is
 
 export default async function ProductsPage({ searchParams }) {
   // ✅ FIX: Extract search params here before passing to the service
-  const query = searchParams.query || "";
-  const categoryId = searchParams.categoryId || "";
+  const awaitedSearchParams = await searchParams;
+  const query = awaitedSearchParams.query || "";
+  const categoryId = awaitedSearchParams.categoryId || "";
 
   const [categories, products] = await Promise.all([
     categoryService.getAllCategories(),

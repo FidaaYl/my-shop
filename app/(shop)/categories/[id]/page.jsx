@@ -5,12 +5,14 @@ import { notFound } from "next/navigation";
 import { categoryService } from "@/lib/services/category.service"; // Use our new service
 
 export default async function CategoryDetailPage({ params }) {
-  const id = await params.id;
+  const awaitedParams = await params;
+  const { id: categoryId } = awaitedParams;
 
   // Fetch category details and its products concurrently for better performance
+  // ✅ FIX: Use the correct variable name `categoryId` instead of `id`.
   const [category, products] = await Promise.all([
-    categoryService.getCategoryById(id),
-    categoryService.getProductsByCategoryId(id),
+    categoryService.getCategoryById(categoryId),
+    categoryService.getProductsByCategoryId(categoryId),
   ]);
 
   // If the category itself doesn't exist, show a 404 page
