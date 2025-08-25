@@ -1,4 +1,5 @@
 // contexts/WishlistContext.jsx
+
 "use client";
 
 import {
@@ -8,102 +9,73 @@ import {
   useEffect,
   useCallback,
 } from "react";
-import { createClient } from "@/lib/utils/supabase/client";
 import { wishlistService } from "@/lib/services/wishlist.service";
+import { useAuth } from "./AuthContext"; // <-- 1. IMPORT USEAUTH
 
 const WishlistContext = createContext();
 
-export function useWishlist() {
-  const context = useContext(WishlistContext);
-  if (context === undefined) {
-    throw new Error("useWishlist must be used within a WishlistProvider");
-  }
-  return context;
-}
-
-export function WishlistProvider({ children }) {
+export const WishlistProvider = ({ children }) => {
+  const { user } = useAuth(); // <-- 2. GET THE USER FROM OUR CENTRAL CONTEXT
   const [wishlistItems, setWishlistItems] = useState([]);
-  const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const supabase = createClient();
+  const [loading, setLoading] = useState(true);
 
-  const fetchWishlist = useCallback(async (userId) => {
-    setIsLoading(true);
-    const items = await wishlistService.getWishlist(userId);
-    setWishlistItems(items);
-    setIsLoading(false);
-  }, []);
-
-  // Listen for authentication changes to fetch/clear the wishlist
-  useEffect(() => {
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      const currentUser = session?.user;
-      setUser(currentUser);
-      if (currentUser) {
-        fetchWishlist(currentUser.id);
-      } else {
-        // Clear wishlist on logout
-        setWishlistItems([]);
-      }
-    });
-
-    // Initial fetch on load
-    const getInitialSession = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const currentUser = session?.user;
-      setUser(currentUser);
-      if (currentUser) {
-        fetchWishlist(currentUser.id);
-      } else {
-        setIsLoading(false);
-      }
-    };
-    getInitialSession();
-
-    return () => subscription?.unsubscribe();
-  }, [supabase.auth, fetchWishlist]);
-
-  const addToWishlist = async (productId) => {
+  const fetchWishlist = useCallback(async () => {
     if (!user) {
-      // Could redirect to login or show a toast
-      alert("Please log in to add items to your wishlist.");
+      // <-- 3. DON'T FETCH IF THERE'S NO USER
+      setWishlistItems([]);
+      setLoading(false);
       return;
     }
+    setLoading(true);
+    try {
+      // The service call is now protected by the user check
+      const items = await wishlistService.getWishlist(user.id);
+      setWishlistItems(items);
+    } catch (error) {
+      console.error("Failed to fetch wishlist:", error);
+      // Handle error state if needed
+    } finally {
+      setLoading(false);
+    }
+  }, [user]); // <-- 4. RE-FETCH WHENEVER THE USER LOGS IN OR OUT
 
-    const result = await wishlistService.addToWishlist(user.id, productId);
-    if (!result.error) {
-      // Optimistically update the UI, then re-fetch for consistency
-      fetchWishlist(user.id);
+  useEffect(() => {
+    fetchWishlist();
+  }, [fetchWishlist]);
+
+  const addToWishlist = async (productId) => {
+    if (!user) return; // Guard clause
+    const { data } = await wishlistService.addToWishlist(user.id, productId);
+    if (data) {
+      // Re-fetch the whole wishlist to get full product details
+      await fetchWishlist();
     }
   };
 
   const removeFromWishlist = async (productId) => {
-    if (!user) return;
-
-    const result = await wishlistService.removeFromWishlist(user.id, productId);
-    if (result.success) {
-      // Optimistically update the UI
+    if (!user) return; // Guard clause
+    const { success } = await wishlistService.removeFromWishlist(
+      user.id,
+      productId
+    );
+    if (success) {
       setWishlistItems((prev) =>
         prev.filter((item) => item.product_id !== productId)
       );
     }
   };
 
-  // A helper function to quickly check if a product is in the wishlist
   const isInWishlist = (productId) => {
     return wishlistItems.some((item) => item.product_id === productId);
   };
 
   const value = {
     wishlistItems,
-    isLoading,
     addToWishlist,
     removeFromWishlist,
     isInWishlist,
+    loading,
+    wishlistCount: wishlistItems.length,
   };
 
   return (
@@ -111,4 +83,12 @@ export function WishlistProvider({ children }) {
       {children}
     </WishlistContext.Provider>
   );
-}
+};
+
+export const useWishlist = () => {
+  const context = useContext(WishlistContext);
+  if (context === undefined) {
+    throw new Error("useWishlist must be used within a WishlistProvider");
+  }
+  return context;
+};

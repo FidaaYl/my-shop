@@ -8,9 +8,9 @@ import { useRouter } from "next/navigation";
 import { Input } from "@/components/common/Input";
 import { Button } from "@/components/common/Button";
 import { useState } from "react";
-import { FiUpload, FiX, FiCheck, FiAlertCircle } from "react-icons/fi";
+import { FiUpload, FiX, FiCheck, FiAlertCircle, FiTag } from "react-icons/fi";
 import Image from "next/image";
-import { createClient } from "@/lib/utils/supabase/client"; // ✅ Client-side supabase
+import { createClient } from "@/lib/utils/supabase/client";
 
 export default function ProductForm({ action, categories, initialData }) {
   const router = useRouter();
@@ -22,7 +22,7 @@ export default function ProductForm({ action, categories, initialData }) {
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
 
-  const supabase = createClient(); // ✅ Client-side supabase instance
+  const supabase = createClient();
 
   const {
     register,
@@ -39,10 +39,12 @@ export default function ProductForm({ action, categories, initialData }) {
       image_url: initialData?.image_url || "",
       status: initialData?.status || "draft",
       category_id: initialData?.category_id?.toString() || "",
+      // --- ⭐️ 1. ADD NEW FIELDS TO DEFAULT VALUES ⭐️ ---
+      discount: initialData?.discount || 0,
+      is_bestseller: initialData?.is_bestseller || false,
+      is_trending: initialData?.is_trending || false,
     },
   });
-
-  const watchedImageUrl = watch("image_url");
 
   const handleImageUrlChange = (e) => {
     const url = e.target.value;
@@ -62,47 +64,27 @@ export default function ProductForm({ action, categories, initialData }) {
     }
   };
 
-  // ✅ Client-side image upload function
   const uploadImage = async (file) => {
     try {
-      console.log(
-        `Uploading file: ${file.name} Size: ${file.size} Type: ${file.type}`
-      );
-
-      // Check authentication
       const {
         data: { user },
         error: authError,
       } = await supabase.auth.getUser();
-      if (authError || !user) {
-        throw new Error("User not authenticated");
-      }
+      if (authError || !user) throw new Error("User not authenticated");
 
-      // Generate unique filename
       const fileExt = file.name.split(".").pop();
       const fileName = `${Date.now()}_${Math.random()
         .toString(36)
         .substring(2)}.${fileExt}`;
 
-      // Upload to Supabase Storage
       const { data, error } = await supabase.storage
         .from("product_images")
-        .upload(fileName, file, {
-          cacheControl: "3600",
-          upsert: false,
-        });
+        .upload(fileName, file, { cacheControl: "3600", upsert: false });
+      if (error) throw error;
 
-      if (error) {
-        console.error("Upload error:", error);
-        throw error;
-      }
-
-      // Get public URL
       const {
         data: { publicUrl },
       } = supabase.storage.from("product_images").getPublicUrl(fileName);
-
-      console.log("Upload successful:", publicUrl);
       return publicUrl;
     } catch (error) {
       console.error("Upload failed:", error);
@@ -110,70 +92,54 @@ export default function ProductForm({ action, categories, initialData }) {
     }
   };
 
-  // ✅ Enhanced form submission with client-side upload
   const handleFormSubmit = async (event) => {
     event.preventDefault();
     setFormError("");
 
-    const formData = new FormData(event.target);
+    // Use react-hook-form's handleSubmit to get validated data
+    handleSubmit(async (validatedData) => {
+      try {
+        let finalImageUrl = validatedData.image_url;
 
-    // Validate required fields
-    const name = formData.get("name");
-    const price = formData.get("price");
-    const categoryId = formData.get("category_id");
-
-    if (!name || !price || !categoryId) {
-      setFormError(
-        "Please fill in all required fields: Name, Price, and Category"
-      );
-      return;
-    }
-
-    // Validate price
-    const priceNum = parseFloat(price);
-    if (isNaN(priceNum) || priceNum < 0) {
-      setFormError("Please enter a valid price (0 or greater)");
-      return;
-    }
-
-    try {
-      let finalImageUrl = formData.get("image_url");
-
-      // ✅ Handle file upload on client-side if file is selected
-      if (selectedFile) {
-        setIsUploading(true);
-        try {
-          finalImageUrl = await uploadImage(selectedFile);
-          setIsUploading(false);
-        } catch (uploadError) {
-          setIsUploading(false);
-          setFormError(`Image upload failed: ${uploadError.message}`);
-          return;
+        if (selectedFile) {
+          setIsUploading(true);
+          try {
+            finalImageUrl = await uploadImage(selectedFile);
+          } catch (uploadError) {
+            setFormError(`Image upload failed: ${uploadError.message}`);
+            return;
+          } finally {
+            setIsUploading(false);
+          }
         }
-      }
 
-      // Create new FormData with the uploaded image URL
-      const finalFormData = new FormData();
-      finalFormData.append("name", name);
-      finalFormData.append("description", formData.get("description") || "");
-      finalFormData.append("price", price);
-      finalFormData.append("image_url", finalImageUrl || "");
-      finalFormData.append("category_id", categoryId);
-      finalFormData.append("status", formData.get("status") || "draft");
+        // Create a new FormData object for the server action
+        const finalFormData = new FormData();
 
-      if (isEditing) {
-        finalFormData.append("id", initialData.id);
-      }
+        // Append all validated data to FormData
+        Object.entries(validatedData).forEach(([key, value]) => {
+          if (typeof value === "boolean") {
+            finalFormData.append(key, value ? "true" : "false");
+          } else if (value !== null && value !== undefined) {
+            finalFormData.append(key, value);
+          }
+        });
 
-      // ✅ Call server action with final data (no file upload needed)
-      const result = await action(finalFormData);
-      if (result?.error) {
-        setFormError(result.error);
+        finalFormData.set("image_url", finalImageUrl || "");
+
+        // If editing, append the ID
+        if (isEditing) {
+          finalFormData.append("id", initialData.id);
+        }
+
+        const result = await action(finalFormData);
+        if (result?.error) {
+          setFormError(result.error);
+        }
+      } catch (error) {
+        setFormError("An unexpected error occurred. Please try again.");
       }
-    } catch (error) {
-      console.error("Form submission error:", error);
-      setFormError("An unexpected error occurred. Please try again.");
-    }
+    })(event); // Immediately invoke the function returned by handleSubmit
   };
 
   const isFormSubmitting = isSubmitting || isUploading;
@@ -229,8 +195,8 @@ export default function ProductForm({ action, categories, initialData }) {
           id="description"
           name="description"
           rows={4}
+          {...register("description")}
           placeholder="Describe your product..."
-          defaultValue={initialData?.description || ""}
           className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white resize-none"
         />
         {errors.description && (
@@ -241,25 +207,46 @@ export default function ProductForm({ action, categories, initialData }) {
         )}
       </div>
 
-      <div className="space-y-2">
-        <label
-          htmlFor="price"
-          className="block text-sm font-semibold text-gray-700 dark:text-gray-300"
-        >
-          Price *
-        </label>
-        <Input
-          id="price"
-          name="price"
-          type="number"
-          step="0.01"
-          min="0"
-          {...register("price")}
-          placeholder="0.00"
-          className="w-full"
-          error={errors.price}
-          required
-        />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <label
+            htmlFor="price"
+            className="block text-sm font-semibold text-gray-700 dark:text-gray-300"
+          >
+            Price *
+          </label>
+          <Input
+            id="price"
+            name="price"
+            type="number"
+            step="0.01"
+            min="0"
+            {...register("price")}
+            placeholder="0.00"
+            className="w-full"
+            error={errors.price}
+            required
+          />
+        </div>
+        <div className="space-y-2">
+          <label
+            htmlFor="discount"
+            className="block text-sm font-semibold text-gray-700 dark:text-gray-300"
+          >
+            Discount (DZD)
+          </label>
+          <Input
+            id="discount"
+            name="discount"
+            type="number"
+            step="0.01"
+            min="0"
+            {...register("discount")}
+            placeholder="0.00"
+            className="w-full"
+            error={errors.discount}
+          />
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -334,6 +321,59 @@ export default function ProductForm({ action, categories, initialData }) {
         />
       </div>
 
+      <div className="space-y-4 p-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg border dark:border-gray-600">
+        <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
+          <FiTag className="h-5 w-5" />
+          Tags & Badges
+        </h3>
+        <div className="space-y-3">
+          <div className="relative flex items-start">
+            <div className="flex h-6 items-center">
+              <input
+                id="is_bestseller"
+                name="is_bestseller"
+                type="checkbox"
+                {...register("is_bestseller")}
+                className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600"
+              />
+            </div>
+            <div className="ml-3 text-sm leading-6">
+              <label
+                htmlFor="is_bestseller"
+                className="font-medium text-gray-900 dark:text-gray-100"
+              >
+                Bestseller
+              </label>
+              <p className="text-gray-500 dark:text-gray-400">
+                Mark this product as a bestseller.
+              </p>
+            </div>
+          </div>
+          <div className="relative flex items-start">
+            <div className="flex h-6 items-center">
+              <input
+                id="is_trending"
+                name="is_trending"
+                type="checkbox"
+                {...register("is_trending")}
+                className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600"
+              />
+            </div>
+            <div className="ml-3 text-sm leading-6">
+              <label
+                htmlFor="is_trending"
+                className="font-medium text-gray-900 dark:text-gray-100"
+              >
+                Trending
+              </label>
+              <p className="text-gray-500 dark:text-gray-400">
+                Mark this product as currently trending.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
           <label
@@ -345,7 +385,7 @@ export default function ProductForm({ action, categories, initialData }) {
           <select
             id="status"
             name="status"
-            defaultValue={initialData?.status || "draft"}
+            {...register("status")}
             className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
             disabled={isUploading}
           >
@@ -363,7 +403,7 @@ export default function ProductForm({ action, categories, initialData }) {
           <select
             id="category_id"
             name="category_id"
-            defaultValue={initialData?.category_id?.toString() || ""}
+            {...register("category_id")}
             className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
             required
             disabled={isUploading}
@@ -405,7 +445,7 @@ export default function ProductForm({ action, categories, initialData }) {
             <FiCheck className="h-4 w-4" />
           )}
           {isUploading
-            ? "Uploading image..."
+            ? "Uploading..."
             : isSubmitting
             ? isEditing
               ? "Updating..."

@@ -2,6 +2,7 @@
 "use client";
 import Tilt from "react-parallax-tilt";
 import Link from "next/link";
+import { useRouter } from "next/navigation"; // Correctly imported
 import {
   FiShoppingCart,
   FiHeart,
@@ -13,19 +14,18 @@ import {
 import { useState, useEffect } from "react";
 import { useCart } from "@/contexts/CartContext";
 import { toast } from "sonner";
-import { useWishlist } from "@/contexts/WishlistContext"; // ✅ Import the new wishlist hook
-
+import { useWishlist } from "@/contexts/WishlistContext";
 import { createClient } from "@/lib/utils/supabase/client";
 import { formatCurrency } from "@/lib/utils/formatters";
+
 export default function TiltProductCard({ product }) {
   const router = useRouter();
-  const [isLiked, setIsLiked] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
   const { addToCart } = useCart();
-  const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist(); // ✅ Get wishlist functions
+  const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const [user, setUser] = useState(null);
+  const [imageLoaded, setImageLoaded] = useState(false);
 
-  // ✅ FIX: Use state for all values that depend on Math.random()
+  // This temporary state for UI will be replaced when we implement discounts from the DB
   const [uiState, setUiState] = useState({
     discountPercentage: 0,
     originalPrice: product.price,
@@ -35,8 +35,6 @@ export default function TiltProductCard({ product }) {
     isTrending: false,
   });
 
-  // ✅ FIX: This effect runs ONLY on the client, AFTER the initial render,
-  // preventing the server-client mismatch.
   useEffect(() => {
     const supabase = createClient();
     const getUser = async () => {
@@ -54,7 +52,8 @@ export default function TiltProductCard({ product }) {
       isPopular: Math.random() > 0.6,
       isTrending: Math.random() > 0.7,
     });
-  }, [product.price]); // Re-run if the product prop ever changes
+  }, [product.price]);
+
   const isWishlisted = isInWishlist(product.id);
 
   const handleToggleLike = (e) => {
@@ -62,7 +61,6 @@ export default function TiltProductCard({ product }) {
     e.stopPropagation();
     if (!user) {
       toast.error("Please sign in to add items to your wishlist.");
-
       router.push("/login");
       return;
     }
@@ -101,8 +99,9 @@ export default function TiltProductCard({ product }) {
       transitionSpeed={2000}
     >
       <Link href={`/products/${product.id}`} className="block h-full">
-        <div className="relative h-full bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl rounded-3xl overflow-hidden border border-white/20 dark:border-gray-800/50 shadow-xl group-hover:shadow-3xl transition-all duration-700 hover:border-purple-300 dark:hover:border-purple-700">
+        <div className="relative h-full flex flex-col bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl rounded-3xl overflow-hidden border border-white/20 dark:border-gray-800/50 shadow-xl group-hover:shadow-3xl transition-all duration-700 hover:border-purple-300 dark:hover:border-purple-700">
           <div className="absolute inset-0 bg-gradient-to-br from-violet-50/50 via-transparent to-purple-50/50 dark:from-violet-950/20 dark:to-purple-950/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+
           <div className="relative aspect-square overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-br from-gray-100 via-gray-50 to-white dark:from-gray-800 dark:via-gray-700 dark:to-gray-600"></div>
             <div className="absolute inset-0">
@@ -128,7 +127,7 @@ export default function TiltProductCard({ product }) {
             <button
               onClick={handleToggleLike}
               className={`absolute top-4 right-4 z-20 p-3 rounded-2xl backdrop-blur-2xl border transition-all duration-500 hover:scale-125 ${
-                isWishlisted // Use the state variable `isWishlisted` here
+                isWishlisted
                   ? "bg-gradient-to-r from-red-500 to-pink-500 border-red-300 text-white shadow-xl shadow-red-500/40 animate-pulse"
                   : "bg-white/90 dark:bg-gray-900/90 border-gray-200/50 dark:border-gray-700/50 text-gray-600 dark:text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50"
               }`}
@@ -178,68 +177,78 @@ export default function TiltProductCard({ product }) {
               </div>
             </div>
           </div>
-          <div className="relative p-6 bg-gradient-to-br from-white/50 to-gray-50/50 dark:from-gray-900/50 dark:to-gray-800/50 backdrop-blur-sm">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-transparent bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text uppercase tracking-widest">
-                {product.category || "Premium"}
-              </span>
-              <div className="flex items-center gap-1">
-                <div className="w-2 h-2 bg-gradient-to-r from-emerald-400 to-green-500 rounded-full animate-pulse"></div>
-                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  Available
+
+          <div className="relative p-6 flex flex-col flex-1 bg-gradient-to-br from-white/50 to-gray-50/50 dark:from-gray-900/50 dark:to-gray-800/50 backdrop-blur-sm">
+            <div className="flex-1">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold text-transparent bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text uppercase tracking-widest">
+                  {product.category || "Premium"}
                 </span>
+                <div className="flex items-center gap-1">
+                  <div className="w-2 h-2 bg-gradient-to-r from-emerald-400 to-green-500 rounded-full animate-pulse"></div>
+                  <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                    Available
+                  </span>
+                </div>
+              </div>
+
+              <h3 className="text-lg font-black text-gray-900 dark:text-white mb-3 line-clamp-2 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-violet-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all duration-500 leading-tight">
+                {product.name}
+              </h3>
+
+              <div className="flex items-center gap-3 mb-4">
+                <div className="flex items-center gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <FiStar
+                      key={i}
+                      className={`w-4 h-4 transition-all duration-300 ${
+                        i < Math.floor(uiState.rating)
+                          ? "text-amber-400 fill-amber-400 drop-shadow-sm"
+                          : "text-gray-300 dark:text-gray-600"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                  {uiState.rating > 0 && uiState.rating.toFixed(1)}
+                </span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  ({uiState.reviewCount})
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-baseline gap-3">
+                  <span className="text-2xl font-black text-transparent bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-200 bg-clip-text">
+                    {formatCurrency(product.price, { compact: true })}
+                  </span>
+                  <span className="text-sm text-gray-500 line-through decoration-2">
+                    {formatCurrency(uiState.originalPrice, { compact: true })}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/30 px-2 py-1 rounded-full">
+                    Save{" "}
+                    {formatCurrency(uiState.originalPrice - product.price, {
+                      compact: true,
+                    })}
+                  </span>
+                </div>
               </div>
             </div>
-            <h3 className="text-lg font-black text-gray-900 dark:text-white mb-3 line-clamp-2 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-violet-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all duration-500 leading-tight">
-              {product.name}
-            </h3>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex items-center gap-1">
-                {[...Array(5)].map((_, i) => (
-                  <FiStar
-                    key={i}
-                    className={`w-4 h-4 transition-all duration-300 ${
-                      i < Math.floor(uiState.rating)
-                        ? "text-amber-400 fill-amber-400 drop-shadow-sm"
-                        : "text-gray-300 dark:text-gray-600"
-                    }`}
-                  />
-                ))}
+
+            <div className="flex items-center justify-between text-xs pt-4">
+              <div className="flex items-center gap-2 text-purple-600 dark:text-purple-400">
+                <div className="w-1.5 h-1.5 bg-purple-500 rounded-full"></div>
+                <span className="font-medium">Free shipping</span>
               </div>
-              <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                {uiState.rating > 0 && uiState.rating.toFixed(1)}
-              </span>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                ({uiState.reviewCount})
-              </span>
-            </div>
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl font-black text-transparent bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-200 bg-clip-text">
-                  {formatCurrency(product.price, { compact: true })}{" "}
-                </span>
-                <span className="text-sm text-gray-500 line-through decoration-2">
-                  {formatCurrency(uiState.originalPrice, { compact: true })}
-                </span>
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/30 px-2 py-1 rounded-full">
-                  Save{" "}
-                  {formatCurrency(uiState.originalPrice - product.price, {
-                    compact: true,
-                  })}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 text-purple-600 dark:text-purple-400">
-                  <div className="w-1.5 h-1.5 bg-purple-500 rounded-full"></div>
-                  <span className="font-medium">Free shipping</span>
-                </div>
-                <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
-                  <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
-                  <span className="font-medium">2-day delivery</span>
-                </div>
+              <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+                <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                <span className="font-medium">2-day delivery</span>
               </div>
             </div>
           </div>
+
           <div className="absolute -inset-1 bg-gradient-to-r from-violet-600 via-purple-600 to-pink-600 rounded-3xl opacity-0 group-hover:opacity-30 blur-2xl transition-all duration-700 -z-10"></div>
           <div className="absolute -inset-2 bg-gradient-to-r from-cyan-400 via-violet-500 to-purple-600 rounded-3xl opacity-0 group-hover:opacity-10 blur-3xl transition-all duration-1000 -z-20"></div>
         </div>
@@ -247,4 +256,3 @@ export default function TiltProductCard({ product }) {
     </Tilt>
   );
 }
-import { useRouter } from "next/navigation";
