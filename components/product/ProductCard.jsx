@@ -69,6 +69,8 @@ export default function ProductCard({ product }) {
               src={product.image || product.image_url}
               alt={product.name}
               fill
+              // ✅ FIX: Add the `sizes` prop to describe your responsive grid layout.
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className="object-cover group-hover:scale-110 transition-transform duration-700"
               onError={() => setImageError(true)}
             />

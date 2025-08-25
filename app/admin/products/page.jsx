@@ -90,6 +90,7 @@ export default async function AdminProductsPage() {
                         src={product.image_url || "/placeholder.png"}
                         alt={product.name}
                         fill
+                        sizes="40px"
                         className="rounded-md object-cover"
                       />
                     </div>
