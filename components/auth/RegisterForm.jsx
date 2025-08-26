@@ -2,11 +2,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema } from "@/lib/validations/auth.schemas";
-import { authService } from "@/lib/services/auth.service";
+import { createClient } from "@/lib/utils/supabase/client";
 import { Button } from "@/components/common/Button";
+import { toast } from "sonner";
 import {
   FiUser,
   FiMail,
@@ -14,12 +16,11 @@ import {
   FiEye,
   FiEyeOff,
   FiAlertCircle,
-  FiCheckCircle,
 } from "react-icons/fi";
 
 export default function RegisterForm() {
+  const router = useRouter();
   const [formError, setFormError] = useState("");
-  const [formSuccess, setFormSuccess] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -33,22 +34,36 @@ export default function RegisterForm() {
 
   const onSubmit = async (data) => {
     setFormError("");
-    setFormSuccess("");
-    const result = await authService.signUp(data);
+    const supabase = createClient();
 
-    if (result.success) {
-      setFormSuccess(
+    // Directly call Supabase to sign up the user
+    const { error } = await supabase.auth.signUp({
+      email: data.email,
+      password: data.password,
+      options: {
+        // Pass first and last name to be stored in user_metadata
+        data: {
+          first_name: data.firstName,
+          last_name: data.lastName,
+        },
+      },
+    });
+
+    if (error) {
+      setFormError(error.message);
+      toast.error(error.message);
+    } else {
+      toast.success(
         "Success! Please check your email to confirm your account."
       );
-    } else {
-      setFormError(result.error.message || "An unexpected error occurred.");
+      // Redirect to login page after successful signup request
+      router.push("/login");
     }
   };
 
   return (
     <div className="w-full max-w-md mx-auto">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Error Alert */}
         {formError && (
           <div className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
             <FiAlertCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
@@ -58,19 +73,7 @@ export default function RegisterForm() {
           </div>
         )}
 
-        {/* Success Alert */}
-        {formSuccess && (
-          <div className="flex items-center gap-3 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl">
-            <FiCheckCircle className="h-5 w-5 text-green-500 flex-shrink-0" />
-            <p className="text-sm text-green-700 dark:text-green-400">
-              {formSuccess}
-            </p>
-          </div>
-        )}
-
-        {/* Name Fields */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* First Name */}
           <div className="space-y-2">
             <label
               htmlFor="firstName"
@@ -86,16 +89,11 @@ export default function RegisterForm() {
                 id="firstName"
                 type="text"
                 {...register("firstName")}
-                className={`
-                  block w-full pl-10 pr-3 py-3 border rounded-xl bg-white dark:bg-gray-800 
-                  text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400
-                  focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200
-                  ${
-                    errors.firstName
-                      ? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/10"
-                      : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
-                  }
-                `}
+                className={`block w-full pl-10 pr-3 py-3 border rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 ${
+                  errors.firstName
+                    ? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/10"
+                    : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
+                }`}
                 placeholder="First name"
               />
             </div>
@@ -106,8 +104,6 @@ export default function RegisterForm() {
               </p>
             )}
           </div>
-
-          {/* Last Name */}
           <div className="space-y-2">
             <label
               htmlFor="lastName"
@@ -123,16 +119,11 @@ export default function RegisterForm() {
                 id="lastName"
                 type="text"
                 {...register("lastName")}
-                className={`
-                  block w-full pl-10 pr-3 py-3 border rounded-xl bg-white dark:bg-gray-800 
-                  text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400
-                  focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200
-                  ${
-                    errors.lastName
-                      ? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/10"
-                      : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
-                  }
-                `}
+                className={`block w-full pl-10 pr-3 py-3 border rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 ${
+                  errors.lastName
+                    ? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/10"
+                    : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
+                }`}
                 placeholder="Last name"
               />
             </div>
@@ -145,7 +136,6 @@ export default function RegisterForm() {
           </div>
         </div>
 
-        {/* Email Field */}
         <div className="space-y-2">
           <label
             htmlFor="email"
@@ -161,16 +151,11 @@ export default function RegisterForm() {
               id="email"
               type="email"
               {...register("email")}
-              className={`
-                block w-full pl-12 pr-4 py-3 border rounded-xl bg-white dark:bg-gray-800 
-                text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400
-                focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200
-                ${
-                  errors.email
-                    ? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/10"
-                    : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
-                }
-              `}
+              className={`block w-full pl-12 pr-4 py-3 border rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 ${
+                errors.email
+                  ? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/10"
+                  : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
+              }`}
               placeholder="Enter your email"
             />
           </div>
@@ -182,7 +167,6 @@ export default function RegisterForm() {
           )}
         </div>
 
-        {/* Password Field */}
         <div className="space-y-2">
           <label
             htmlFor="password"
@@ -198,16 +182,11 @@ export default function RegisterForm() {
               id="password"
               type={showPassword ? "text" : "password"}
               {...register("password")}
-              className={`
-                block w-full pl-12 pr-12 py-3 border rounded-xl bg-white dark:bg-gray-800 
-                text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400
-                focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200
-                ${
-                  errors.password
-                    ? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/10"
-                    : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
-                }
-              `}
+              className={`block w-full pl-12 pr-12 py-3 border rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 ${
+                errors.password
+                  ? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/10"
+                  : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
+              }`}
               placeholder="Create a password"
             />
             <button
@@ -230,7 +209,6 @@ export default function RegisterForm() {
           )}
         </div>
 
-        {/* Confirm Password Field */}
         <div className="space-y-2">
           <label
             htmlFor="confirmPassword"
@@ -246,16 +224,11 @@ export default function RegisterForm() {
               id="confirmPassword"
               type={showConfirmPassword ? "text" : "password"}
               {...register("confirmPassword")}
-              className={`
-                block w-full pl-12 pr-12 py-3 border rounded-xl bg-white dark:bg-gray-800 
-                text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400
-                focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200
-                ${
-                  errors.confirmPassword
-                    ? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/10"
-                    : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
-                }
-              `}
+              className={`block w-full pl-12 pr-12 py-3 border rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 ${
+                errors.confirmPassword
+                  ? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/10"
+                  : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
+              }`}
               placeholder="Confirm your password"
             />
             <button
@@ -278,7 +251,6 @@ export default function RegisterForm() {
           )}
         </div>
 
-        {/* Submit Button */}
         <Button
           type="submit"
           className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white py-3 rounded-xl font-medium text-lg transition-colors"

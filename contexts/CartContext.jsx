@@ -1,30 +1,30 @@
 // contexts/CartContext.jsx
 "use client";
 
-import { createContext, useContext, useState, useEffect } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useMemo,
+} from "react";
 
-const CartContext = createContext();
+// 1. Define the context
+const CartContext = createContext(null);
 
-// This is the hook your components will use to interact with the cart
-export function useCart() {
-  const context = useContext(CartContext);
-  if (context === undefined) {
-    throw new Error("useCart must be used within a CartProvider");
-  }
-  return context;
-}
-
-export function CartProvider({ children }) {
-  // Initialize state from localStorage so the cart persists across sessions
+// 2. Create the Provider component
+export const CartProvider = ({ children }) => {
+  // Initialize state from localStorage so the cart persists across page reloads
   const [cartItems, setCartItems] = useState(() => {
+    // Check if we are in a browser environment
     if (typeof window === "undefined") {
       return [];
     }
     try {
-      const localData = localStorage.getItem("myShopCartItems"); // A more specific key
+      const localData = localStorage.getItem("myShopCart");
       return localData ? JSON.parse(localData) : [];
     } catch (error) {
-      console.error("Error parsing cart from localStorage", error);
+      console.error("Error parsing cart from localStorage:", error);
       return [];
     }
   });
@@ -32,27 +32,30 @@ export function CartProvider({ children }) {
   // Persist cart to localStorage whenever it changes
   useEffect(() => {
     try {
-      localStorage.setItem("myShopCartItems", JSON.stringify(cartItems));
+      localStorage.setItem("myShopCart", JSON.stringify(cartItems));
     } catch (error) {
-      console.error("Error saving cart to localStorage", error);
+      console.error("Error saving cart to localStorage:", error);
     }
   }, [cartItems]);
+
+  // --- Cart Management Functions ---
 
   const addToCart = (product, quantity = 1) => {
     setCartItems((prevItems) => {
       const existingItem = prevItems.find((item) => item.id === product.id);
+
       if (existingItem) {
-        // Update quantity if item already exists
+        // If item already exists, update its quantity
         return prevItems.map((item) =>
           item.id === product.id
             ? { ...item, quantity: item.quantity + quantity }
             : item
         );
       }
-      // Add new item to cart
+
+      // Otherwise, add the new item to the cart
       return [...prevItems, { ...product, quantity }];
     });
-    console.log(`${product.name} added to cart.`); // Or your toast notification
   };
 
   const removeFromCart = (productId) => {
@@ -63,6 +66,7 @@ export function CartProvider({ children }) {
 
   const updateQuantity = (productId, newQuantity) => {
     if (newQuantity <= 0) {
+      // If quantity is 0 or less, remove the item
       removeFromCart(productId);
     } else {
       setCartItems((prevItems) =>
@@ -77,13 +81,21 @@ export function CartProvider({ children }) {
     setCartItems([]);
   };
 
-  // Memoize calculated values for performance
-  const cartCount = cartItems.reduce((count, item) => count + item.quantity, 0);
-  const cartTotal = cartItems.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0
+  // --- Calculated Values ---
+
+  // Use useMemo to prevent these expensive calculations on every re-render
+  const cartCount = useMemo(
+    () => cartItems.reduce((count, item) => count + item.quantity, 0),
+    [cartItems]
   );
 
+  const cartTotal = useMemo(
+    () =>
+      cartItems.reduce((total, item) => total + item.price * item.quantity, 0),
+    [cartItems]
+  );
+
+  // The value provided to all consuming components
   const value = {
     cartItems,
     addToCart,
@@ -95,4 +107,13 @@ export function CartProvider({ children }) {
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
-}
+};
+
+// 3. Create and export the custom hook for consuming the context
+export const useCart = () => {
+  const context = useContext(CartContext);
+  if (context === undefined) {
+    throw new Error("useCart must be used within a CartProvider");
+  }
+  return context;
+};

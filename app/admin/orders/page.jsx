@@ -9,7 +9,7 @@ import {
   FiX,
   FiTruck,
 } from "react-icons/fi";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/utils/supabase/server";
 import { formatCurrency } from "@/lib/utils/formatters"; // <-- ⭐️ THE FIX IS HERE
 const STATUS_CONFIG = {
   pending: {
