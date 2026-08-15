@@ -1,0 +1,14 @@
+// app/(shop)/layout.jsx
+
+import Navbar from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
+
+export default function ShopLayout({ children }) {
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Navbar />
+      <main className="flex-1">{children}</main>
+      <Footer />
+    </div>
+  );
+}
