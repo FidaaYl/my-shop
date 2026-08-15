@@ -1,0 +1,39 @@
+name: Supabase Keepalive Ping
+
+on:
+  schedule:
+    # Runs every 3 days at 00:00 UTC (preventing 7-day inactivity pause)
+    - cron: '0 0 */3 * *'
+  workflow_dispatch: # Allows manual trigger from GitHub UI
+
+jobs:
+  ping-supabase:
+    name: Ping Database
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ping Supabase / Deployed Endpoint
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          LIVE_URL: ${{ secrets.LIVE_APP_URL }}
+        run: |
+          echo "Starting Supabase keepalive ping..."
+
+          if [ -n "$LIVE_URL" ]; then
+            echo "Pinging Live App Keepalive URL: $LIVE_URL/api/keepalive"
+            curl -s -f "$LIVE_URL/api/keepalive" || echo "Live app ping completed with non-200, continuing..."
+          fi
+
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            echo "Pinging Supabase REST API directly..."
+            curl -s -X GET "$SUPABASE_URL/rest/v1/products?select=id&limit=1" \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              -H "Range: 0-0"
+            echo "Supabase direct ping completed successfully!"
+          else
+            echo "No direct Supabase credentials found in GitHub Secrets. Ensure LIVE_APP_URL or Supabase secrets are configured if desired."
+          fi
+
+          echo "Keepalive workflow completed at $(date -u)"
