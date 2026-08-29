@@ -2,9 +2,9 @@ name: Supabase Keepalive Ping
 
 on:
   schedule:
-    # Runs every 3 days at 00:00 UTC (well within the 7-day limit)
-    - cron: '0 0 */3 * *'
-  workflow_dispatch: # Allows manual trigger from GitHub UI anytime
+    # Runs every 2 days at 00:00 UTC (well within Supabase's 7-day inactivity limit)
+    - cron: '0 0 */2 * *'
+  workflow_dispatch: # Allows manual trigger from GitHub Actions tab anytime
 
 jobs:
   keepalive:
@@ -16,37 +16,58 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
           LIVE_URL: ${{ secrets.LIVE_APP_URL }}
         run: |
-          echo "🚀 Starting Keepalive ping at $(date -u)..."
+          echo "🚀 Starting Supabase keepalive ping at $(date -u)..."
+          SUCCESS_COUNT=0
 
-          # 1. Ping Live App Keepalive endpoint (if configured)
+          # 1. Ping Live App Keepalive endpoint
           if [ -n "$LIVE_URL" ]; then
             CLEAN_LIVE_URL="${LIVE_URL%/}"
             echo "🌐 Pinging Live App: $CLEAN_LIVE_URL/api/keepalive"
-            curl -s -S -f "$CLEAN_LIVE_URL/api/keepalive" || echo "⚠️ Live app endpoint responded with non-200, proceeding to direct ping..."
+            LIVE_RESP=$(curl -s -S -f "$CLEAN_LIVE_URL/api/keepalive" || echo "failed")
+            echo "Live App Response: $LIVE_RESP"
+            if [[ "$LIVE_RESP" == *"\"database\":\"active\""* ]] || [[ "$LIVE_RESP" == *"\"status\":\"ok\""* ]]; then
+              echo "✅ Live App keepalive successfully hit Supabase database!"
+              SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
+            else
+              echo "⚠️ Live app endpoint didn't return active status, continuing to direct ping..."
+            fi
           fi
 
-          # 2. Ping Supabase directly
+          # 2. Ping Supabase directly via REST API
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
             CLEAN_SUPA_URL="${SUPABASE_URL%/}"
-            echo "⚡ Pinging Supabase directly at: $CLEAN_SUPA_URL"
+            echo "⚡ Pinging Supabase REST API: $CLEAN_SUPA_URL/rest/v1/products"
 
-            # Ping OpenAPI Root Definition (Guaranteed 200 OK without table dependencies)
-            HTTP_STATUS=$(curl -s -S -o /dev/null -w "%{http_code}" \
-              -X GET "${CLEAN_SUPA_URL}/rest/v1/" \
+            REST_STATUS=$(curl -s -S -o /dev/null -w "%{http_code}" \
+              -X GET "${CLEAN_SUPA_URL}/rest/v1/products?select=id&limit=1" \
               -H "apikey: ${SUPABASE_ANON_KEY}" \
-              -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" || echo "curl_failed")
+              -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+              -H "Range: 0-0" || echo "curl_failed")
 
-            echo "Supabase REST Status: $HTTP_STATUS"
+            echo "Supabase REST Products Status: $REST_STATUS"
 
-            if [ "$HTTP_STATUS" = "200" ]; then
-              echo "✅ Supabase successfully contacted and active!"
+            if [ "$REST_STATUS" = "200" ] || [ "$REST_STATUS" = "206" ]; then
+              echo "✅ Supabase REST API successfully queried products table!"
+              SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
             else
-              echo "❌ Direct Supabase ping returned unexpected status: $HTTP_STATUS"
-              exit 1
+              # Fallback ping auth health
+              echo "Checking Supabase Auth health..."
+              AUTH_STATUS=$(curl -s -S -o /dev/null -w "%{http_code}" \
+                -X GET "${CLEAN_SUPA_URL}/auth/v1/health" \
+                -H "apikey: ${SUPABASE_ANON_KEY}" || echo "curl_failed")
+              echo "Supabase Auth Status: $AUTH_STATUS"
+              if [ "$AUTH_STATUS" = "200" ]; then
+                echo "✅ Supabase Auth service successfully contacted!"
+                SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
+              fi
             fi
           else
-            echo "❌ Error: SUPABASE_URL or SUPABASE_ANON_KEY secret is missing in GitHub."
-            exit 1
+            echo "⚠️ Direct Supabase credentials not found in secrets."
           fi
 
-          echo "🎉 Keepalive run finished successfully!"
+          if [ $SUCCESS_COUNT -gt 0 ]; then
+            echo "🎉 Keepalive completed successfully ($SUCCESS_COUNT check(s) passed). Supabase will stay active!"
+          else
+            echo "❌ All keepalive checks failed. Please check your Supabase project status and secrets."
+            exit 1
+          fi
