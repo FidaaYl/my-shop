@@ -2,38 +2,51 @@ name: Supabase Keepalive Ping
 
 on:
   schedule:
-    # Runs every 3 days at 00:00 UTC (preventing 7-day inactivity pause)
+    # Runs every 3 days at 00:00 UTC (well within the 7-day limit)
     - cron: '0 0 */3 * *'
-  workflow_dispatch: # Allows manual trigger from GitHub UI
+  workflow_dispatch: # Allows manual trigger from GitHub UI anytime
 
 jobs:
-  ping-supabase:
-    name: Ping Database
+  keepalive:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Ping Supabase / Deployed Endpoint
+      - name: Ping Live App & Supabase
         env:
-          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
           LIVE_URL: ${{ secrets.LIVE_APP_URL }}
         run: |
-          echo "Starting Supabase keepalive ping..."
+          echo "🚀 Starting Keepalive ping at $(date -u)..."
 
+          # 1. Ping Live App Keepalive endpoint (if configured)
           if [ -n "$LIVE_URL" ]; then
-            echo "Pinging Live App Keepalive URL: $LIVE_URL/api/keepalive"
-            curl -s -f "$LIVE_URL/api/keepalive" || echo "Live app ping completed with non-200, continuing..."
+            CLEAN_LIVE_URL="${LIVE_URL%/}"
+            echo "🌐 Pinging Live App: $CLEAN_LIVE_URL/api/keepalive"
+            curl -s -S -f "$CLEAN_LIVE_URL/api/keepalive" || echo "⚠️ Live app endpoint responded with non-200, proceeding to direct ping..."
           fi
 
+          # 2. Ping Supabase directly
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
-            echo "Pinging Supabase REST API directly..."
-            curl -s -X GET "$SUPABASE_URL/rest/v1/products?select=id&limit=1" \
-              -H "apikey: $SUPABASE_ANON_KEY" \
-              -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
-              -H "Range: 0-0"
-            echo "Supabase direct ping completed successfully!"
+            CLEAN_SUPA_URL="${SUPABASE_URL%/}"
+            echo "⚡ Pinging Supabase directly at: $CLEAN_SUPA_URL"
+
+            # Ping OpenAPI Root Definition (Guaranteed 200 OK without table dependencies)
+            HTTP_STATUS=$(curl -s -S -o /dev/null -w "%{http_code}" \
+              -X GET "${CLEAN_SUPA_URL}/rest/v1/" \
+              -H "apikey: ${SUPABASE_ANON_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" || echo "curl_failed")
+
+            echo "Supabase REST Status: $HTTP_STATUS"
+
+            if [ "$HTTP_STATUS" = "200" ]; then
+              echo "✅ Supabase successfully contacted and active!"
+            else
+              echo "❌ Direct Supabase ping returned unexpected status: $HTTP_STATUS"
+              exit 1
+            fi
           else
-            echo "No direct Supabase credentials found in GitHub Secrets. Ensure LIVE_APP_URL or Supabase secrets are configured if desired."
+            echo "❌ Error: SUPABASE_URL or SUPABASE_ANON_KEY secret is missing in GitHub."
+            exit 1
           fi
 
-          echo "Keepalive workflow completed at $(date -u)"
+          echo "🎉 Keepalive run finished successfully!"
